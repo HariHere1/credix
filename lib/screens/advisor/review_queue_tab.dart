@@ -36,27 +36,27 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
+          padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
           children: [
-            const ScreenHeader(title: 'Review queue', eyebrow: 'ADVISOR / ACTIVITY POINTS'),
-            const SizedBox(height: AppSpacing.sm),
+            ScreenHeader(title: 'Review queue'),
+            SizedBox(height: AppSpacing.sm),
             Row(children: [
               Expanded(child: _StatTile(value: '$pending', label: 'Pending', icon: Icons.hourglass_top_rounded, color: AppColors.warning)),
-              const SizedBox(width: AppSpacing.sm),
+              SizedBox(width: AppSpacing.sm),
               Expanded(child: _StatTile(value: '$flagged', label: 'Flagged', icon: Icons.flag_outlined, color: AppColors.error)),
-              const SizedBox(width: AppSpacing.sm),
+              SizedBox(width: AppSpacing.sm),
               Expanded(child: _StatTile(value: '$autoPassed', label: 'Auto-passed', icon: Icons.verified_outlined, color: AppColors.autoApprovedFg)),
             ]),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             SizedBox(height: 38, child: ListView(scrollDirection: Axis.horizontal, children: [
               for (final label in ['All', 'Flagged', 'Pending', 'Auto-passed']) ...[
                 _filterChip(label),
-                if (label != 'Auto-passed') const SizedBox(width: AppSpacing.sm),
+                if (label != 'Auto-passed') SizedBox(width: AppSpacing.sm),
               ],
             ])),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             if (visible.isEmpty)
-              const EmptyState(icon: Icons.task_alt_rounded, title: 'Queue is clear', subtitle: 'There are no activities in this view.')
+              EmptyState(icon: Icons.task_alt_rounded, title: 'Queue is clear', subtitle: 'There are no activities in this view.')
             else ...visible.map((cert) => _reviewCard(context, cert)),
           ],
         ),
@@ -68,8 +68,8 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
     final selected = _filter == label;
     return ChoiceChip(
       label: Text(label), selected: selected, onSelected: (_) => setState(() => _filter = label),
-      showCheckmark: false, selectedColor: AppColors.textPrimary, backgroundColor: AppColors.surfaceVariant, side: BorderSide.none,
-      labelStyle: TextStyle(color: selected ? Colors.white : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+      showCheckmark: false, selectedColor: AppColors.accent, backgroundColor: AppColors.surfaceVariant, side: BorderSide.none,
+      labelStyle: TextStyle(color: selected ? AppColors.onAccent : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
     );
   }
 
@@ -90,39 +90,39 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
             ? AppColors.statusAutoApprovedBg
             : AppColors.statusPendingBg;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: EdgeInsets.only(bottom: AppSpacing.sm),
       child: Card(
         child: InkWell(
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
           onTap: autoApproved ? null : () => _openReview(context, cert),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: EdgeInsets.all(AppSpacing.md),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                CircleAvatar(radius: 17, backgroundColor: AppColors.surfaceVariant, child: Text((student?.name ?? '?').split(' ').map((p) => p.isEmpty ? '' : p[0]).take(2).join().toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w700))),
-                const SizedBox(width: AppSpacing.sm),
+                CircleAvatar(radius: 17, backgroundColor: AppColors.surfaceVariant, child: Text((student?.name ?? '?').split(' ').map((p) => p.isEmpty ? '' : p[0]).take(2).join().toUpperCase(), style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w700))),
+                SizedBox(width: AppSpacing.sm),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(student?.name ?? 'Unknown student', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
-                  Text('${student?.rollNo ?? '—'} · ${student?.batch ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary, fontSize: 10)),
+                  Text(student?.name ?? 'Unknown student', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+                  Text('${student?.rollNo ?? 'Ã¢â‚¬â€'} Ã‚Â· ${student?.batch ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 10)),
                 ])),
                 _statusPill(status, statusFg, statusBg),
               ]),
-              const SizedBox(height: AppSpacing.md),
-              Text(cert.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-              const SizedBox(height: AppSpacing.xs),
+              SizedBox(height: AppSpacing.md),
+              Text(cert.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
+              SizedBox(height: AppSpacing.xs),
               Row(children: [
-                Expanded(child: Text('${cert.activityType} · ${cert.group.name.replaceAll('group', 'Group ')}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 11))),
-                Text('${approved ? cert.pointsAwarded : cert.pointsIfTrusted} pts ${approved ? 'awarded' : 'claimed'}', style: const TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w700)),
+                Expanded(child: Text('${cert.activityType} Ã‚Â· ${cert.group.name.replaceAll('group', 'Group ')}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11))),
+                Text('${approved ? cert.pointsAwarded : cert.pointsIfTrusted} pts ${approved ? 'awarded' : 'claimed'}', style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w700)),
               ]),
               if (flagged) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 7), decoration: BoxDecoration(color: AppColors.flaggedBg, borderRadius: BorderRadius.circular(8)), child: Text(cert.flagReason ?? 'Needs review', style: const TextStyle(color: AppColors.flaggedFg, fontSize: 11, fontWeight: FontWeight.w600))),
+                SizedBox(height: AppSpacing.sm),
+                Container(width: double.infinity, padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 7), decoration: BoxDecoration(color: AppColors.flaggedBg, borderRadius: BorderRadius.circular(8)), child: Text(cert.flagReason ?? 'Needs review', style: TextStyle(color: AppColors.flaggedFg, fontSize: 11, fontWeight: FontWeight.w600))),
               ],
-              const SizedBox(height: AppSpacing.sm),
+              SizedBox(height: AppSpacing.sm),
               if (autoApproved)
-                const Row(children: [Icon(Icons.verified_rounded, color: AppColors.autoApprovedFg, size: 15), SizedBox(width: 5), Text('Approved automatically · no tutor review needed', style: TextStyle(color: AppColors.autoApprovedFg, fontSize: 11, fontWeight: FontWeight.w600))])
+                Row(children: [Icon(Icons.verified_rounded, color: AppColors.autoApprovedFg, size: 15), SizedBox(width: 5), Text('Approved automatically Ã‚Â· no tutor review needed', style: TextStyle(color: AppColors.autoApprovedFg, fontSize: 11, fontWeight: FontWeight.w600))])
               else
-                const Row(children: [Icon(Icons.fact_check_outlined, color: AppColors.accentDark, size: 15), SizedBox(width: 5), Text('Review activity and document', style: TextStyle(color: AppColors.accentDark, fontSize: 11, fontWeight: FontWeight.w600)), Spacer(), Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary, size: 18)]),
+                Row(children: [Icon(Icons.fact_check_outlined, color: AppColors.accentDark, size: 15), SizedBox(width: 5), Text('Review activity and document', style: TextStyle(color: AppColors.accentDark, fontSize: 11, fontWeight: FontWeight.w600)), Spacer(), Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary, size: 18)]),
             ]),
           ),
         ),
@@ -130,7 +130,7 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
     );
   }
 
-  Widget _statusPill(String label, Color fg, Color bg) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)), child: Text(label, style: TextStyle(color: fg, fontSize: 10, fontWeight: FontWeight.w700)));
+  Widget _statusPill(String label, Color fg, Color bg) => Container(padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)), child: Text(label, style: TextStyle(color: fg, fontSize: 10, fontWeight: FontWeight.w700)));
 
   Future<void> _openReview(BuildContext context, Certificate cert) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReviewScreen(certificate: cert, studentName: getStudentById(cert.studentId)?.name ?? 'Unknown', onAction: widget.onQueueChanged)));
@@ -146,10 +146,10 @@ class _StatTile extends StatelessWidget {
   const _StatTile({required this.value, required this.label, required this.icon, required this.color});
 
   @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.sm), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => Card(child: Padding(padding: EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.sm), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(icon, size: 17, color: color),
-        const SizedBox(height: AppSpacing.sm),
-        Text(value, style: const TextStyle(color: AppColors.textPrimary, fontSize: 20, fontWeight: FontWeight.w800)),
-        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary, fontSize: 10)),
+        SizedBox(height: AppSpacing.sm),
+        Text(value, style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
       ])));
 }

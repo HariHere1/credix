@@ -24,9 +24,9 @@ class _AdminShellState extends State<AdminShell> {
   static final items = <_NavItem>[
     _NavItem('Dashboard', Icons.grid_view_rounded), _NavItem('Users', Icons.people_alt_outlined),
     _NavItem('Submissions', Icons.fact_check_outlined, badge: '${AdminMockData.adminAttention}'), _NavItem('Rulebook', Icons.menu_book_outlined),
-    _NavItem('Reports', Icons.auto_graph_rounded, later: true), _NavItem('Audit Log', Icons.history_rounded),
-    _NavItem('Detection Settings', Icons.document_scanner_outlined, later: true), _NavItem('Announcements', Icons.campaign_outlined, later: true),
-    _NavItem('Academic Year', Icons.calendar_month_outlined, later: true), _NavItem('System Settings', Icons.tune_rounded, later: true),
+    _NavItem('Reports', Icons.auto_graph_rounded), _NavItem('Audit Log', Icons.history_rounded),
+    _NavItem('Detection Settings', Icons.document_scanner_outlined), _NavItem('Announcements', Icons.campaign_outlined),
+    _NavItem('Academic Year', Icons.calendar_month_outlined), _NavItem('System Settings', Icons.tune_rounded),
   ];
 
   @override
@@ -54,4 +54,4 @@ class _AdminShellState extends State<AdminShell> {
   Widget _topbar(bool compact) => Container(height: 64, padding: const EdgeInsets.symmetric(horizontal: 24), decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: AdminColors.border))), child: Row(children: [Expanded(child: Container(height: 38, constraints: const BoxConstraints(maxWidth: 390), padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: const Color(0xFFF4F6F7), borderRadius: BorderRadius.circular(24)), child: const Row(children: [Icon(Icons.search, size: 18, color: AdminColors.muted), SizedBox(width: 9), Text('Search students, submissions, rules…', style: TextStyle(fontSize: 12, color: AdminColors.muted))]))), if (!compact) const StatusPill('SJCET Palai 2024 Scheme'), const SizedBox(width: 12), if (user.role == AdminRole.auditor) const StatusPill('READ ONLY', color: AdminColors.slate), IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none)), PopupMenuButton<String>(icon: const CircleAvatar(radius: 16, backgroundColor: AdminColors.greenDark, child: Icon(Icons.person_outline, color: Colors.white, size: 17)), itemBuilder: (_) => [PopupMenuItem(value: 'role', child: Text(user.role.label)), const PopupMenuItem(value: 'logout', child: Text('Sign out'))], onSelected: (v) { if (v == 'logout') { AdminSession.instance.signOut(); context.go('/login'); } })]));
 }
 
-class _NavItem { const _NavItem(this.label, this.icon, {this.badge, this.later=false}); final String label; final IconData icon; final String? badge; final bool later; }
+class _NavItem { const _NavItem(this.label, this.icon, {this.badge}); final String label; final IconData icon; final String? badge; }

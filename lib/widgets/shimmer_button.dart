@@ -6,7 +6,7 @@ import '../theme/app_colors.dart';
 class ShimmerButton extends StatefulWidget {
   final VoidCallback onPressed;
   final Widget child;
-  final Color background;
+  final Color? background;
   final double borderRadius;
   final EdgeInsetsGeometry padding;
 
@@ -14,7 +14,7 @@ class ShimmerButton extends StatefulWidget {
     super.key,
     required this.onPressed,
     required this.child,
-    this.background = AppColors.accent,
+    this.background,
     this.borderRadius = 12,
     this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
   });
@@ -32,7 +32,7 @@ class _ShimmerButtonState extends State<ShimmerButton>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: Duration(milliseconds: 1800),
     )..repeat();
   }
 
@@ -47,7 +47,7 @@ class _ShimmerButtonState extends State<ShimmerButton>
     return ClipRRect(
       borderRadius: BorderRadius.circular(widget.borderRadius),
       child: Material(
-        color: widget.background,
+        color: widget.background ?? AppColors.accent,
         child: InkWell(
           onTap: widget.onPressed,
           borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -83,7 +83,7 @@ class _BorderGlowPainter extends CustomPainter {
   final Color color;
   final double radius;
 
-  _BorderGlowPainter({
+  const _BorderGlowPainter({
     required this.progress,
     required this.color,
     required this.radius,

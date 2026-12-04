@@ -13,7 +13,7 @@ import '../theme/app_spacing.dart';
 /// Drag the thumb across the track: the fill trails behind it and the
 /// control snaps into [onConfirm] once the thumb crosses
 /// [confirmThreshold]. Pointer (touch and mouse) and keyboard
-/// (focus it, then use ←/→ to move the thumb, Enter to confirm) are
+/// (focus it, then use Ã¢â€ Â/Ã¢â€ â€™ to move the thumb, Enter to confirm) are
 /// both supported.
 ///
 /// [onConfirm] may be async:
@@ -28,7 +28,7 @@ import '../theme/app_spacing.dart';
 /// flashes briefly; [resetAfter] governs how long it is shown before
 /// the control resets itself.
 class SlideConfirmButton extends StatefulWidget {
-  /// Deliberate-confirmation work. Throw to signal failure — the
+  /// Deliberate-confirmation work. Throw to signal failure Ã¢â‚¬â€ the
   /// control springs back to idle so the action can be retried.
   final Future<void> Function() onConfirm;
 
@@ -53,7 +53,7 @@ class SlideConfirmButton extends StatefulWidget {
   /// Track corner radius.
   final double borderRadius;
 
-  /// Thumb position (0–1) at which the action confirms.
+  /// Thumb position (0Ã¢â‚¬â€œ1) at which the action confirms.
   final double confirmThreshold;
 
   /// How long the confirmed state is shown before resetting to idle.
@@ -67,7 +67,7 @@ class SlideConfirmButton extends StatefulWidget {
     super.key,
     required this.onConfirm,
     this.label = 'Slide to confirm',
-    this.loadingLabel = 'Working…',
+    this.loadingLabel = 'WorkingÃ¢â‚¬Â¦',
     this.confirmedLabel = 'Confirmed',
     this.errorLabel = 'Try again',
     this.height = 56,
@@ -110,7 +110,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
     _position = AnimationController(vsync: this);
     _shake = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
+      duration: Duration(milliseconds: 420),
     );
   }
 
@@ -181,7 +181,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
       if (_position.value >= widget.confirmThreshold) {
         _confirm();
       } else {
-        // Not far enough — hint that more sliding is required.
+        // Not far enough Ã¢â‚¬â€ hint that more sliding is required.
         _springBack(shake: true);
       }
       return KeyEventResult.handled;
@@ -205,7 +205,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
     _dragging = false;
     setState(() => _phase = _SlidePhase.confirming);
     _position.animateTo(1.0,
-        duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
+        duration: Duration(milliseconds: 180), curve: Curves.easeOut);
     HapticFeedback.mediumImpact();
     try {
       await widget.onConfirm();
@@ -215,16 +215,16 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
       _resetTimer?.cancel();
       _resetTimer = Timer(widget.resetAfter, _reset);
     } catch (_) {
-      // The promise rejected — spring back to idle so it can be retried.
+      // The promise rejected Ã¢â‚¬â€ spring back to idle so it can be retried.
       if (!mounted) return;
       setState(() => _phase = _SlidePhase.error);
       _position.stop();
       _position.animateTo(0,
-          duration: const Duration(milliseconds: 250),
+          duration: Duration(milliseconds: 250),
           curve: Curves.easeInOutCubic);
       _shake.forward(from: 0);
       _resetTimer?.cancel();
-      _resetTimer = Timer(const Duration(milliseconds: 650), _reset);
+      _resetTimer = Timer(Duration(milliseconds: 650), _reset);
     }
   }
 
@@ -232,7 +232,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
     _position.stop();
     _position.animateWith(
       SpringSimulation(
-        const SpringDescription(mass: 1, stiffness: 320, damping: 20),
+        SpringDescription(mass: 1, stiffness: 320, damping: 20),
         _position.value,
         0,
         _position.value * 8,
@@ -247,7 +247,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
     setState(() => _phase = _SlidePhase.idle);
     _position.stop();
     _position.animateTo(0,
-        duration: const Duration(milliseconds: 260),
+        duration: Duration(milliseconds: 260),
         curve: Curves.easeInOutCubic);
   }
 
@@ -296,7 +296,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
                 final fillColor = switch (_phase) {
                   _SlidePhase.confirming || _SlidePhase.confirmed => AppColors.success,
                   _SlidePhase.error => AppColors.error,
-                  _SlidePhase.idle => (widget.fillColor ?? AppColors.sliderAccent).withOpacity(0.36),
+                  _SlidePhase.idle => widget.fillColor ?? AppColors.sliderAccent,
                 };
                 final thumbColor = switch (_phase) {
                   _SlidePhase.confirming || _SlidePhase.confirmed => AppColors.success,
@@ -307,7 +307,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
                 return Transform.translate(
                   offset: Offset(shakeOffset, 0),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
+                    duration: Duration(milliseconds: 250),
                     key: _trackKey,
                     height: widget.height,
                     decoration: BoxDecoration(
@@ -329,7 +329,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
                           bottom: 0,
                           width: fillWidth,
                           child: TweenAnimationBuilder<Color?>(
-                            duration: const Duration(milliseconds: 250),
+                            duration: Duration(milliseconds: 250),
                             tween: ColorTween(end: fillColor),
                             builder: (context, color, _) => DecoratedBox(
                               decoration: BoxDecoration(
@@ -343,20 +343,29 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
                         Center(
                           child: Opacity(
                             opacity: labelOpacity,
-                            child: Text(
-                              switch (_phase) {
-                                _SlidePhase.confirming => widget.loadingLabel,
-                                _SlidePhase.confirmed => widget.confirmedLabel,
-                                _SlidePhase.error => widget.errorLabel,
-                                _SlidePhase.idle => widget.label,
-                              },
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: _phase == _SlidePhase.confirming ||
-                                        _phase == _SlidePhase.confirmed
-                                    ? AppColors.onAccent
-                                    : AppColors.textSecondary,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: widget.thumbSize + _trackPadding,
+                              ),
+                              child: Text(
+                                switch (_phase) {
+                                  _SlidePhase.confirming => widget.loadingLabel,
+                                  _SlidePhase.confirmed => widget.confirmedLabel,
+                                  _SlidePhase.error => widget.errorLabel,
+                                  _SlidePhase.idle => widget.label,
+                                },
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: _phase == _SlidePhase.confirming ||
+                                          _phase == _SlidePhase.confirmed ||
+                                          _position.value > 0.3
+                                      ? AppColors.onAccent
+                                      : AppColors.textSecondary,
+                                ),
                               ),
                             ),
                           ),
@@ -372,7 +381,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
                               decoration: BoxDecoration(
                                 color: thumbColor,
                                 shape: BoxShape.circle,
-                                boxShadow: const [
+                                boxShadow: [
                                   BoxShadow(
                                     color: Color(0x59000000),
                                     blurRadius: 8,

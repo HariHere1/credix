@@ -20,8 +20,8 @@ class ReviewScreen extends StatelessWidget {
 
   Future<void> _approve(BuildContext context) async {
     // Simulated automation round-trip. Replace with the real
-    // confirm call — throwing here springs the control back.
-    await Future.delayed(const Duration(milliseconds: 900));
+    // confirm call Ã¢â‚¬â€ throwing here springs the control back.
+    await Future.delayed(Duration(milliseconds: 900));
 
     kMockCertificates.removeWhere((c) => c.id == certificate.id);
     kMockCertificates.add(certificate.copyWith(
@@ -35,7 +35,7 @@ class ReviewScreen extends StatelessWidget {
             'Approved "${certificate.title}" (+${certificate.pointsIfTrusted} pts)')));
 
     // Let the confirmed state land briefly before leaving.
-    await Future.delayed(const Duration(milliseconds: 700));
+    await Future.delayed(Duration(milliseconds: 700));
     if (context.mounted) Navigator.of(context).pop();
   }
 
@@ -61,7 +61,7 @@ class ReviewScreen extends StatelessWidget {
 
   Future<void> _reject(BuildContext context) async {
     final reason = await showDialog<String>(
-        context: context, builder: (_) => const _RejectDialog());
+        context: context, builder: (_) => _RejectDialog());
     if (reason == null || reason.trim().isEmpty) {
       throw StateError('Rejection cancelled');
     }
@@ -82,17 +82,17 @@ class ReviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ef = certificate.extractedFields;
     return Scaffold(
-      appBar: AppBar(title: const Text('Review Certificate')),
+      appBar: AppBar(title: Text('Review Certificate')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.pagePadding),
+        padding: EdgeInsets.all(AppSpacing.pagePadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionHeader(title: 'Certificate'),
-            const SizedBox(height: AppSpacing.sm),
+            SectionHeader(title: 'Certificate'),
+            SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   children: [
                     InfoRow(label: 'Student', value: studentName),
@@ -101,7 +101,7 @@ class ReviewScreen extends StatelessWidget {
                         label: 'Claimed type', value: certificate.activityType),
                     InfoRow(
                         label: 'Upload date', value: certificate.uploadDate),
-                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(height: AppSpacing.sm),
                     Container(
                       height: 120,
                       decoration: BoxDecoration(
@@ -113,7 +113,7 @@ class ReviewScreen extends StatelessWidget {
                           child: Text(
                               'Preview placeholder (Mock file)\n${certificate.fileName}',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   color: AppColors.textDisabled,
                                   fontSize: 11))),
                     ),
@@ -121,12 +121,12 @@ class ReviewScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Extracted details'),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.lg),
+            SectionHeader(title: 'Extracted details'),
+            SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   children: [
                     InfoRow(label: 'Detected type', value: ef.detectedType),
@@ -138,54 +138,54 @@ class ReviewScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Flag reason'),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.lg),
+            SectionHeader(title: 'Flag reason'),
+            SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Text(certificate.flagReason ?? 'Unspecified flag',
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.statusFlaggedFg,
                         fontSize: 13,
                         fontWeight: FontWeight.w600)),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Points if trusted'),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.lg),
+            SectionHeader(title: 'Points if trusted'),
+            SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Text('${certificate.pointsIfTrusted} pts',
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.accent,
                         fontSize: 18,
                         fontWeight: FontWeight.w800)),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Actions'),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.lg),
+            SectionHeader(title: 'Actions'),
+            SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               onPressed: () => _correctAndApprove(context),
-              icon: const Icon(Icons.tune_rounded, size: 18),
-              label: const Text('Adjust activity or points'),
+              icon: Icon(Icons.tune_rounded, size: 18),
+              label: Text('Adjust activity or points'),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.sm),
             SlideConfirmButton(
               label: 'Slide to reject',
-              loadingLabel: 'Saving rejection…',
+              loadingLabel: 'Saving rejectionÃ¢â‚¬Â¦',
               confirmedLabel: 'Rejected',
               errorLabel: 'Rejection cancelled',
               fillColor: AppColors.error,
               thumbColor: AppColors.error,
               onConfirm: () => _reject(context),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.sm),
             SlideConfirmButton(
               label: 'Slide to approve +${certificate.pointsIfTrusted} pts',
-              loadingLabel: 'Saving approval…',
+              loadingLabel: 'Saving approvalÃ¢â‚¬Â¦',
               confirmedLabel: 'Approved',
               onConfirm: () => _approve(context),
             ),
@@ -227,44 +227,44 @@ class _CorrectApproveDialogState extends State<_CorrectApproveDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Correct & Approve'),
+      title: Text('Correct & Approve'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Modify the activity type and points before approving.',
+            Text('Modify the activity type and points before approving.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<String>(
               initialValue: _type,
               decoration:
-                  const InputDecoration(labelText: 'Corrected Activity Type'),
+                  InputDecoration(labelText: 'Corrected Activity Type'),
               dropdownColor: AppColors.surface,
               items: kActivityTypes
                   .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                   .toList(),
               onChanged: (v) => setState(() => _type = v ?? _type),
             ),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             TextFormField(
                 controller: _pointsCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Points Awarded')),
+                decoration: InputDecoration(labelText: 'Points Awarded')),
           ],
         ),
       ),
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel')),
+            child: Text('Cancel')),
         SizedBox(
           width: 190,
           child: SlideConfirmButton(
             height: 48,
             thumbSize: 38,
             label: 'Slide to approve',
-            loadingLabel: 'Saving…',
+            loadingLabel: 'SavingÃ¢â‚¬Â¦',
             confirmedLabel: 'Approved',
             onConfirm: () async {
             final pts = int.tryParse(_pointsCtrl.text.trim()) ??
@@ -297,29 +297,29 @@ class _RejectDialogState extends State<_RejectDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Reject Certificate'),
+      title: Text('Reject Certificate'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
               'Specify why this certificate is being rejected. The student will see this note.',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           TextField(
               controller: _ctrl,
               maxLines: 3,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                   labelText: 'Rejection Reason',
                   hintText:
-                      'e.g. Incomplete details, invalid signature, unaccredited event…',
+                      'e.g. Incomplete details, invalid signature, unaccredited eventÃ¢â‚¬Â¦',
                   alignLabelWithHint: true)),
         ],
       ),
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel')),
+            child: Text('Cancel')),
         ElevatedButton(
           onPressed: () {
             if (_ctrl.text.trim().isNotEmpty) {
@@ -327,7 +327,7 @@ class _RejectDialogState extends State<_RejectDialog> {
             }
           },
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-          child: const Text('Reject'),
+          child: Text('Reject'),
         ),
       ],
     );

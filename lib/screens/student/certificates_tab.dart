@@ -41,7 +41,6 @@ class _CertificatesTabState extends State<CertificatesTab> {
     final approved = certificates.where(_isApproved).toList();
     final attention = certificates.where(_needsAttention).toList();
     final pending = certificates.where(_isPending).toList();
-    final totalPoints = getStudentPoints(widget.student.id);
     final visible = switch (_filter) {
       'Needs Attention' => attention,
       'Pending' => pending,
@@ -52,46 +51,44 @@ class _CertificatesTabState extends State<CertificatesTab> {
     return Scaffold(
       body: Column(
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: AppSpacing.pagePadding),
             child: ScreenHeader(title: 'Certificates'),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 AppSpacing.pagePadding,
                 AppSpacing.sm,
                 AppSpacing.pagePadding,
-                120,
+                88,
               ),
               children: [
-                _summaryCard(
-                  points: totalPoints,
-                  submitted: certificates.length,
-                  needsAction: attention.length,
-                ),
-                const SizedBox(height: AppSpacing.md),
+                if (attention.isNotEmpty) ...[
+                  _attentionBanner(attention.length),
+                  SizedBox(height: AppSpacing.md),
+                ],
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
                       _filterChip('All', certificates.length),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       _filterChip('Needs Attention', attention.length),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       _filterChip('Pending', pending.length),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       _filterChip('Approved', approved.length),
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                SizedBox(height: AppSpacing.sm),
                 if (_filter == 'All') ...[
-                  _section('NEEDS ATTENTION', attention, AppColors.danger),
-                  _section('IN PROGRESS', pending, AppColors.textSecondary),
-                  _section('APPROVED', approved, AppColors.accent),
+                  _section('Needs attention', attention, AppColors.danger),
+                  _section('In progress', pending, AppColors.textSecondary),
+                  _section('Approved', approved, AppColors.accent),
                 ] else if (visible.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
                     child: Center(
                       child: Text(
@@ -101,8 +98,8 @@ class _CertificatesTabState extends State<CertificatesTab> {
                     ),
                   )
                 else
-                  _section(_filter.toUpperCase(), visible, AppColors.accent),
-                const SizedBox(height: AppSpacing.sm),
+                  _section(_filter, visible, AppColors.accent),
+                SizedBox(height: AppSpacing.sm),
                 _guidelinesCard(),
               ],
             ),
@@ -111,116 +108,46 @@ class _CertificatesTabState extends State<CertificatesTab> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openUpload,
-        icon: const Icon(Icons.add, color: AppColors.onAccent, size: 20),
-        label: const Text(
+        icon: Icon(Icons.add, color: AppColors.onAccent, size: 20),
+        label: Text(
           'Upload Certificate',
           style: TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w700),
         ),
         backgroundColor: AppColors.accent,
         elevation: 5,
-        shape: const StadiumBorder(),
+        shape: StadiumBorder(),
       ),
     );
   }
 
-  Widget _summaryCard({
-    required int points,
-    required int submitted,
-    required int needsAction,
-  }) {
-    const maximum = 120;
-    final progress = (points / maximum).clamp(0.0, 1.0);
-    final tier = points >= 80 ? 3 : points >= 40 ? 2 : 1;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.whiteBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x090B1720),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'My Certificates',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
+  Widget _attentionBanner(int count) => Material(
+        color: AppColors.dangerSoft,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => _filter = 'Needs Attention'),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Icon(Icons.error_outline_rounded, color: AppColors.danger),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '$count certificate${count == 1 ? '' : 's'} need${count == 1 ? 's' : ''} your attention',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3D4545),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.stars_rounded,
-                        color: AppColors.accent, size: 16),
-                    const SizedBox(width: 6),
-                    Text('$points / $maximum pts',
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '$submitted submitted · $needsAction requires action',
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              const Icon(Icons.verified_rounded,
-                  color: AppColors.autoApprovedFg, size: 15),
-              const SizedBox(width: 5),
-              Text('Milestone Tier $tier',
-                  style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700)),
-              const Spacer(),
-              Text('${maximum - points} pts to Graduation Cap',
-                  style: const TextStyle(
-                      color: AppColors.autoApprovedFg,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              color: AppColors.accent,
-              backgroundColor: AppColors.surfaceVariant,
+                Icon(Icons.chevron_right_rounded, color: AppColors.danger),
+              ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
+        ),
+      );
   Widget _filterChip(String label, int count) {
     final selected = _filter == label;
     return Material(
@@ -229,8 +156,8 @@ class _CertificatesTabState extends State<CertificatesTab> {
         borderRadius: BorderRadius.circular(999),
         onTap: () => setState(() => _filter = label),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.fromLTRB(13, 8, 9, 8),
+          duration: Duration(milliseconds: 160),
+          padding: EdgeInsets.fromLTRB(13, 8, 9, 8),
           decoration: BoxDecoration(
             color: selected
                 ? AppColors.accent
@@ -248,11 +175,11 @@ class _CertificatesTabState extends State<CertificatesTab> {
                         : AppColors.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700)),
-            const SizedBox(width: 7),
+            SizedBox(width: 7),
             Container(
-              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+              constraints: BoxConstraints(minWidth: 20, minHeight: 20),
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 5),
+              padding: EdgeInsets.symmetric(horizontal: 5),
               decoration: BoxDecoration(
                 color: selected
                     ? Colors.white.withValues(alpha: 0.56)
@@ -274,12 +201,12 @@ class _CertificatesTabState extends State<CertificatesTab> {
   }
 
   Widget _section(String title, List<Certificate> certificates, Color marker) {
-    if (certificates.isEmpty) return const SizedBox.shrink();
+    if (certificates.isEmpty) return SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 8),
+          padding: EdgeInsets.only(top: 8, bottom: 8),
           child: Row(
             children: [
               Container(
@@ -288,19 +215,18 @@ class _CertificatesTabState extends State<CertificatesTab> {
                 decoration: BoxDecoration(
                     color: marker, borderRadius: BorderRadius.circular(99)),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Text(title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5)),
-              const SizedBox(width: 7),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700)),
+              SizedBox(width: 7),
               CircleAvatar(
                 radius: 10,
                 backgroundColor: AppColors.surfaceVariant,
                 child: Text('${certificates.length}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11,
                         fontWeight: FontWeight.w700)),
@@ -319,13 +245,13 @@ class _CertificatesTabState extends State<CertificatesTab> {
     final statusColor = attention
         ? AppColors.danger
         : pending
-            ? const Color(0xFF68718A)
+            ? AppColors.textSecondary
             : AppColors.autoApprovedFg;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.only(bottom: 10),
       child: Card(
         color: attention
-            ? const Color(0xFFFFF9F8)
+            ? AppColors.dangerSoft
             : AppColors.surfaceElevated.withValues(alpha: 0.9),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -339,7 +265,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
           borderRadius: BorderRadius.circular(18),
           onTap: () => _openDetail(certificate),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -353,7 +279,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                         color: attention
                             ? AppColors.dangerSoft
                             : pending
-                                ? const Color(0xFFEFF1FB)
+                            ? AppColors.surfaceVariant
                                 : AppColors.accentSoft,
                         borderRadius: BorderRadius.circular(13),
                       ),
@@ -367,7 +293,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                         size: 21,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,29 +301,29 @@ class _CertificatesTabState extends State<CertificatesTab> {
                           Text(certificate.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   color: AppColors.textPrimary,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 3),
+                          SizedBox(height: 3),
                           Text(
-                            '${certificate.activityType} · ${_formatDate(certificate.uploadDate)}',
+                            '${certificate.activityType} ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· ${_formatDate(certificate.uploadDate)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppColors.textSecondary, fontSize: 12),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: 6),
                     StatusChip(status: certificate.status, fontSize: 11),
                   ],
                 ),
                 if (attention) ...[
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppColors.dangerSoft,
                       borderRadius: BorderRadius.circular(13),
@@ -408,37 +334,37 @@ class _CertificatesTabState extends State<CertificatesTab> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(children: [
-                          const Icon(Icons.error_outline_rounded,
+                          Icon(Icons.error_outline_rounded,
                               color: AppColors.danger, size: 17),
-                          const SizedBox(width: 6),
+                          SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               certificate.flagReason ??
                                   certificate.rejectReason ??
                                   'Details need review',
-                              style: const TextStyle(
-                                  color: Color(0xFFB91C1C),
+                              style: TextStyle(
+                                  color: AppColors.danger,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700),
                             ),
                           ),
                         ]),
-                        const SizedBox(height: 4),
-                        const Text(
+                        SizedBox(height: 4),
+                        Text(
                           'Certificate details need review before points can be credited.',
                           style: TextStyle(
-                              color: Color(0xFFB91C1C), fontSize: 12),
+                              color: AppColors.danger, fontSize: 12),
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10),
                         ElevatedButton(
                           onPressed: () => _openDetail(certificate),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF303536),
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(38),
-                            shape: const StadiumBorder(),
+                            backgroundColor: AppColors.accent,
+                            foregroundColor: AppColors.onAccent,
+                            minimumSize: Size.fromHeight(38),
+                            shape: StadiumBorder(),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text('Fix Activity Details',
@@ -459,20 +385,20 @@ class _CertificatesTabState extends State<CertificatesTab> {
                     ),
                   ),
                 ] else if (pending) ...[
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                        EdgeInsets.symmetric(horizontal: 11, vertical: 9),
                     decoration: BoxDecoration(
                         color: AppColors.surfaceVariant,
                         borderRadius: BorderRadius.circular(12)),
-                    child: const Row(children: [
+                    child: Row(children: [
                       Icon(Icons.schedule_rounded,
                           color: AppColors.autoApprovedFg, size: 16),
                       SizedBox(width: 7),
                       Expanded(
                         child: Text(
-                          'In advisor review queue · Turnaround usually 3–5 days',
+                          'In advisor review queue ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· Turnaround usually 3ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“5 days',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -482,24 +408,24 @@ class _CertificatesTabState extends State<CertificatesTab> {
                     ]),
                   ),
                 ] else ...[
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Row(children: [
-                    const Icon(Icons.add_circle_outline_rounded,
+                    Icon(Icons.add_circle_outline_rounded,
                         color: AppColors.autoApprovedFg, size: 17),
-                    const SizedBox(width: 6),
+                    SizedBox(width: 6),
                     Text('+${certificate.pointsAwarded} pts credited to transcript',
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: Color(0xFF006B3C),
                             fontSize: 12,
                             fontWeight: FontWeight.w700)),
-                    const Spacer(),
+                    Spacer(),
                     IconButton(
                       onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                             content: Text('Certificate share link copied (Mock).')),
                       ),
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.share_outlined, size: 18),
+                      icon: Icon(Icons.share_outlined, size: 18),
                     ),
                   ]),
                 ],
@@ -512,49 +438,67 @@ class _CertificatesTabState extends State<CertificatesTab> {
   }
 
   Widget _guidelinesCard() => Container(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: AppColors.textPrimary,
-            borderRadius: BorderRadius.circular(17)),
-        child: Row(children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.menu_book_rounded,
-                color: AppColors.onAccent),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
+          color: AppColors.surfaceVariant,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.menu_book_rounded,
+                color: AppColors.accentDark,
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Activity Guidelines',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700)),
-                  Text('Point weighting & requirements',
-                      style: TextStyle(color: Color(0xFFCBD5D1), fontSize: 11)),
-                ]),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text('Guidelines PDF is not connected in this prototype.')),
+                  Text(
+                    'Activity guidelines',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Point rules and requirements',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
-                padding: const EdgeInsets.symmetric(horizontal: 10)),
-            icon: const Icon(Icons.download_outlined, size: 16),
-            label: const Text('PDF'),
-          ),
-        ]),
+            OutlinedButton.icon(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Guidelines PDF is not connected in this prototype.'),
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.accentDark,
+                side: BorderSide(color: AppColors.border),
+                padding: EdgeInsets.symmetric(horizontal: 10),
+              ),
+              icon: Icon(Icons.download_outlined, size: 16),
+              label: Text('PDF'),
+            ),
+          ],
+        ),
       );
-
   String _formatDate(String date) {
     final parts = date.split('-');
     if (parts.length != 3) return date;

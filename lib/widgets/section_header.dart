@@ -21,11 +21,11 @@ class SectionHeader extends StatelessWidget {
         Row(
           children: [
             Container(width: 3, height: 16, color: AppColors.accent),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Expanded(
               child: Text(
                 title.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -37,12 +37,12 @@ class SectionHeader extends StatelessWidget {
           ],
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           Padding(
-            padding: const EdgeInsets.only(left: 11),
+            padding: EdgeInsets.only(left: 11),
             child: Text(
               subtitle!,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
             ),
           ),
         ],

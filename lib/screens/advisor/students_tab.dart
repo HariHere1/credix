@@ -41,20 +41,20 @@ class _StudentsTabState extends State<StudentsTab> {
       body: SafeArea(
         child: Column(
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.pagePadding),
               child: ScreenHeader(title: 'Students', eyebrow: 'ADVISOR / ROSTER'),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.xs, AppSpacing.pagePadding, AppSpacing.md),
+              padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.xs, AppSpacing.pagePadding, AppSpacing.md),
               child: TextField(
                 controller: _searchCtrl,
                 onChanged: (value) => setState(() => _query = value),
                 decoration: InputDecoration(
                   hintText: 'Search name or roll number',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
+                  prefixIcon: Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
                   suffixIcon: _query.isEmpty ? null : IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 18),
+                    icon: Icon(Icons.close_rounded, size: 18),
                     onPressed: () { _searchCtrl.clear(); setState(() => _query = ''); },
                   ),
                 ),
@@ -64,19 +64,19 @@ class _StudentsTabState extends State<StudentsTab> {
               child: filtered.isEmpty
                   ? EmptyState(icon: Icons.person_search_rounded, title: 'No students found', subtitle: 'Try another name or roll number.')
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, 0, AppSpacing.pagePadding, AppSpacing.lg),
+                      padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, 0, AppSpacing.pagePadding, AppSpacing.lg),
                       children: [
                         _requirementCard(total, eligible),
-                        const SizedBox(height: AppSpacing.md),
+                        SizedBox(height: AppSpacing.md),
                         Row(
                           children: [
                             Expanded(child: Text('Student roster', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700))),
-                            Text('${filtered.length} students', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                            Text('${filtered.length} students', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                           ],
                         ),
-                        const SizedBox(height: AppSpacing.sm),
+                        SizedBox(height: AppSpacing.sm),
                         _filters(),
-                        const SizedBox(height: AppSpacing.sm),
+                        SizedBox(height: AppSpacing.sm),
                         ...filtered.map(_studentCard),
                       ],
                     ),
@@ -91,20 +91,20 @@ class _StudentsTabState extends State<StudentsTab> {
     final progress = total == 0 ? 0.0 : eligible / total;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: EdgeInsets.all(AppSpacing.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.school_outlined, color: AppColors.accentDark, size: 18),
-            const SizedBox(width: AppSpacing.sm),
-            const Expanded(child: Text('Degree requirement', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
-            Text('${(progress * 100).round()}% eligible', style: const TextStyle(color: AppColors.autoApprovedFg, fontSize: 11, fontWeight: FontWeight.w700)),
+            Icon(Icons.school_outlined, color: AppColors.accentDark, size: 18),
+            SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text('Degree requirement', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
+            Text('${(progress * 100).round()}% eligible', style: TextStyle(color: AppColors.autoApprovedFg, fontSize: 11, fontWeight: FontWeight.w700)),
           ]),
-          const SizedBox(height: AppSpacing.sm),
-          Text('$eligible of $total students have earned 120 points', style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.sm),
+          Text('$eligible of $total students have earned 120 points', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+          SizedBox(height: AppSpacing.md),
           ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: progress, minHeight: 7, color: AppColors.accentDark, backgroundColor: AppColors.surfaceVariant)),
-          const SizedBox(height: AppSpacing.sm),
-          const Text('120 points required for degree completion across four years', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+          SizedBox(height: AppSpacing.sm),
+          Text('120 points required for degree completion across four years', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
         ]),
       ),
     );
@@ -116,9 +116,9 @@ class _StudentsTabState extends State<StudentsTab> {
           scrollDirection: Axis.horizontal,
           children: [
             _filterChip('All'),
-            const SizedBox(width: AppSpacing.sm),
+            SizedBox(width: AppSpacing.sm),
             _filterChip('In progress'),
-            const SizedBox(width: AppSpacing.sm),
+            SizedBox(width: AppSpacing.sm),
             _filterChip('Eligible'),
           ],
         ),
@@ -130,9 +130,9 @@ class _StudentsTabState extends State<StudentsTab> {
       label: Text(label), selected: selected,
       onSelected: (_) => setState(() => _filter = label),
       showCheckmark: false,
-      selectedColor: AppColors.textPrimary,
+      selectedColor: AppColors.accent,
       backgroundColor: AppColors.surfaceVariant,
-      labelStyle: TextStyle(color: selected ? Colors.white : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+      labelStyle: TextStyle(color: selected ? AppColors.onAccent : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
       side: BorderSide.none,
     );
   }
@@ -143,34 +143,34 @@ class _StudentsTabState extends State<StudentsTab> {
     final eligible = points >= 120;
     final progress = (points / 120).clamp(0.0, 1.0);
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: EdgeInsets.only(bottom: AppSpacing.sm),
       child: Card(
         child: InkWell(
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudentDetailScreen(student: student))),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: EdgeInsets.all(AppSpacing.md),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                CircleAvatar(radius: 20, backgroundColor: AppColors.accentSoft, child: Text(student.name.split(' ').map((part) => part.isEmpty ? '' : part[0]).take(2).join().toUpperCase(), style: const TextStyle(color: AppColors.accentDark, fontSize: 12, fontWeight: FontWeight.w700))),
-                const SizedBox(width: AppSpacing.md),
+                CircleAvatar(radius: 20, backgroundColor: AppColors.accentSoft, child: Text(student.name.split(' ').map((part) => part.isEmpty ? '' : part[0]).take(2).join().toUpperCase(), style: TextStyle(color: AppColors.accentDark, fontSize: 12, fontWeight: FontWeight.w700))),
+                SizedBox(width: AppSpacing.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(student.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-                  Text(student.rollNo, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                  Text(student.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
+                  Text(student.rollNo, style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                 ])),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text('$points / 120 pts', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
                   Text(eligible ? 'Requirement met' : '$remaining remaining', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w600)),
                 ]),
               ]),
-              const SizedBox(height: AppSpacing.md),
+              SizedBox(height: AppSpacing.md),
               ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: progress, minHeight: 5, color: eligible ? AppColors.autoApprovedFg : AppColors.accent, backgroundColor: AppColors.surfaceVariant)),
-              const SizedBox(height: AppSpacing.sm),
+              SizedBox(height: AppSpacing.sm),
               Row(children: [
-                const Icon(Icons.history_rounded, size: 14, color: AppColors.accentDark),
-                const SizedBox(width: 5),
-                const Expanded(child: Text('View points by semester', style: TextStyle(color: AppColors.accentDark, fontSize: 11, fontWeight: FontWeight.w600))),
-                const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textSecondary),
+                Icon(Icons.history_rounded, size: 14, color: AppColors.accentDark),
+                SizedBox(width: 5),
+                Expanded(child: Text('View points by semester', style: TextStyle(color: AppColors.accentDark, fontSize: 11, fontWeight: FontWeight.w600))),
+                Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textSecondary),
               ]),
             ]),
           ),

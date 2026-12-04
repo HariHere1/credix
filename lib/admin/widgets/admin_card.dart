@@ -35,5 +35,49 @@ class StatCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   @override
-  Widget build(BuildContext context) => AdminCard(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [Expanded(child: Text(title.toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: .5, color: AdminColors.muted))), Icon(icon, size: 18, color: color)]), const SizedBox(height: 18), Text(value, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700)), const SizedBox(height: 3), Text(note, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600))]));
+  Widget build(BuildContext context) => AdminCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .5,
+                      color: AdminColors.muted,
+                    ),
+                  ),
+                ),
+                Icon(icon, size: 18, color: color),
+              ],
+            ),
+            Expanded(
+              child: Center(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            Text(
+              note,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      );
 }

@@ -3,6 +3,7 @@ import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/info_row.dart';
 import '../../widgets/faq_tile.dart';
@@ -23,12 +24,12 @@ class AdvisorAccountTab extends StatelessWidget {
 
     return Scaffold(
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding,
+        padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding,
             AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const ScreenHeader(
+            ScreenHeader(
                 title: 'Advisor', eyebrow: 'PROFILE & SETTINGS'),
             Row(
               children: [
@@ -42,47 +43,47 @@ class AdvisorAccountTab extends StatelessWidget {
                         .map((e) => e[0])
                         .take(2)
                         .join(),
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.accent,
                         fontSize: 22,
                         fontWeight: FontWeight.w700),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(a.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: 18,
                               fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(a.email,
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.textSecondary, fontSize: 12)),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.lg),
+            SizedBox(height: AppSpacing.lg),
             Row(
               children: [
                 Expanded(child: _stat(flagged, 'In queue')),
-                const SizedBox(width: AppSpacing.cardGap),
+                SizedBox(width: AppSpacing.cardGap),
                 Expanded(child: _stat(reviewed, 'Reviewed')),
-                const SizedBox(width: AppSpacing.cardGap),
+                SizedBox(width: AppSpacing.cardGap),
                 Expanded(child: _stat(students, 'Students')),
               ],
             ),
-            const SizedBox(height: AppSpacing.xl),
-            const SectionHeader(title: 'Profile'),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.xl),
+            SectionHeader(title: 'Profile'),
+            SizedBox(height: AppSpacing.md),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.cardPadding),
+                padding: EdgeInsets.all(AppSpacing.cardPadding),
                 child: Column(
                   children: [
                     InfoRow(label: 'Department', value: a.department),
@@ -92,9 +93,9 @@ class AdvisorAccountTab extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            const SectionHeader(title: 'Settings'),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.xl),
+            SectionHeader(title: 'Settings'),
+            SizedBox(height: AppSpacing.md),
             Card(
               child: Column(
                 children: [
@@ -103,21 +104,37 @@ class AdvisorAccountTab extends StatelessWidget {
                   _row(context, Icons.help_outline, 'Help'),
                   Divider(color: AppColors.divider, height: 1),
                   _row(context, Icons.info_outline, 'App version 1.0.0'),
+                  Divider(color: AppColors.divider, height: 1),
+                  ValueListenableBuilder<ThemeMode>(
+                    valueListenable: AppThemeController.mode,
+                    builder: (context, mode, _) => SwitchListTile.adaptive(
+                      value: mode == ThemeMode.dark,
+                      onChanged: AppThemeController.setDarkMode,
+                      secondary: Icon(
+                        mode == ThemeMode.dark
+                            ? Icons.dark_mode_rounded
+                            : Icons.light_mode_outlined,
+                        color: AppColors.accent,
+                      ),
+                      title: Text('Dark mode'),
+                      subtitle: Text('Use a darker palette in low light.'),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.xl),
+            SizedBox(height: AppSpacing.xl),
             TextButton(
               onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                MaterialPageRoute(builder: (_) => LoginScreen()),
                 (route) => false,
               ),
-              child: const Text('Logout',
+              child: Text('Logout',
                   style: TextStyle(
                       color: AppColors.danger, fontWeight: FontWeight.w600)),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            const FaqSection(),
+            SizedBox(height: AppSpacing.xl),
+            FaqSection(),
           ],
         ),
       ),
@@ -127,18 +144,18 @@ class AdvisorAccountTab extends StatelessWidget {
   Widget _stat(int value, String label) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        padding: EdgeInsets.all(AppSpacing.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('$value',
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 24,
                     fontWeight: FontWeight.w500)),
-            const SizedBox(height: 2),
+            SizedBox(height: 2),
             Text(label,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 12)),
           ],
         ),
@@ -150,7 +167,7 @@ class AdvisorAccountTab extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, size: 20, color: AppColors.textSecondary),
       title: Text(label,
-          style: const TextStyle(color: AppColors.textPrimary, fontSize: 14)),
+          style: TextStyle(color: AppColors.textPrimary, fontSize: 14)),
       trailing:
           Icon(Icons.chevron_right, size: 18, color: AppColors.textDisabled),
       onTap: () => ScaffoldMessenger.of(context)

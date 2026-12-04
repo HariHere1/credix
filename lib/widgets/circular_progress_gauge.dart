@@ -7,23 +7,27 @@ class CircularProgressGauge extends StatelessWidget {
   final int value; // 0..max
   final int max;
   final double size;
-  final Color primary;
-  final Color secondary;
+  final Color? primary;
+  final Color? secondary;
+  final Color? labelColor;
+  final Color? secondaryTextColor;
 
   const CircularProgressGauge({
     super.key,
     required this.value,
     this.max = 100,
     this.size = 140,
-    this.primary = AppColors.accent,
-    this.secondary = AppColors.surfaceVariant,
+    this.primary,
+    this.secondary,
+    this.labelColor,
+    this.secondaryTextColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final pct = (value / max).clamp(0.0, 1.0);
     return TweenAnimationBuilder<double>(
-      duration: const Duration(milliseconds: 1000),
+      duration: Duration(milliseconds: 1000),
       curve: Curves.easeOutCubic,
       tween: Tween(begin: 0, end: pct),
       builder: (context, animated, _) {
@@ -35,23 +39,30 @@ class CircularProgressGauge extends StatelessWidget {
             children: [
               CustomPaint(
                 size: Size(size, size),
-                painter: _GaugePainter(value: animated, primary: primary, secondary: secondary),
+                painter: _GaugePainter(
+                  value: animated,
+                  primary: primary ?? AppColors.accent,
+                  secondary: secondary ?? AppColors.surfaceVariant,
+                ),
               ),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '${(animated * 100).round()}%',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'DMSans',
-                      color: AppColors.textPrimary,
+                      color: labelColor ?? AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'of target',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                    style: TextStyle(
+                      color: secondaryTextColor ?? AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -68,7 +79,7 @@ class _GaugePainter extends CustomPainter {
   final Color primary;
   final Color secondary;
 
-  _GaugePainter({required this.value, required this.primary, required this.secondary});
+  const _GaugePainter({required this.value, required this.primary, required this.secondary});
 
   @override
   void paint(Canvas canvas, Size size) {

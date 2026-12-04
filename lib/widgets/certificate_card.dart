@@ -21,7 +21,7 @@ class CertificateCard extends StatelessWidget {
     final isRejected = certificate.status == CertificateStatus.rejected;
     final needsAttention = isRejected || certificate.status == CertificateStatus.flagged;
     return Card(
-      color: needsAttention ? const Color(0xFFFFFAFA) : AppColors.cardBackground,
+      color: needsAttention ? AppColors.dangerSoft : AppColors.cardBackground,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
         side: BorderSide(
@@ -32,7 +32,7 @@ class CertificateCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -46,17 +46,17 @@ class CertificateCard extends StatelessWidget {
                         if (studentName != null) ...[
                           Text(
                             studentName!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          SizedBox(height: 2),
                         ],
                         Text(
                           certificate.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -67,54 +67,54 @@ class CertificateCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  SizedBox(width: AppSpacing.sm),
                   StatusChip(status: certificate.status),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
+              SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
                   Expanded(
                     child: Text(
                       certificate.activityType,
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Text(
                     _fmtDate(certificate.uploadDate),
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
                   ),
                 ],
               ),
               if (_isApproved(certificate) && certificate.pointsAwarded > 0) ...[
-                const SizedBox(height: AppSpacing.xs),
+                SizedBox(height: AppSpacing.xs),
                 Text(
                   '+${certificate.pointsAwarded} pts',
-                  style: const TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ],
               if (certificate.flagReason != null) ...[
-                const SizedBox(height: AppSpacing.sm),
+                SizedBox(height: AppSpacing.sm),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
                     color: AppColors.statusFlaggedBg,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     certificate.flagReason!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.statusFlaggedFg,
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                SizedBox(height: AppSpacing.xs),
                 Text(
                   'Fix details',
-                  style: const TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ],
             ],

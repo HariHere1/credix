@@ -1,7 +1,5 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as mui;
 
 import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
@@ -23,7 +21,7 @@ class ModuleScreen extends StatefulWidget {
 
 class _ModuleScreenState extends State<ModuleScreen> {
   int subtab = 0;
-  String query = '';
+  String _submissionStatus = 'All statuses';
   final selected = <int>{};
   final audit = AuditService.instance;
   late final _StudentSource _studentSource;
@@ -192,18 +190,17 @@ class _ModuleScreenState extends State<ModuleScreen> {
   Widget _studentTable() {
     return SizedBox(
         height: 400,
-        child: PaginatedDataTable2(
+        child: PaginatedDataTable(
             rowsPerPage: 5,
-            minWidth: 920,
             showCheckboxColumn: true,
             columns: const [
-              DataColumn2(label: Text('STUDENT'), size: ColumnSize.L),
-              DataColumn2(label: Text('ID')),
-              DataColumn2(label: Text('DEPARTMENT')),
-              DataColumn2(label: Text('BATCH')),
-              DataColumn2(label: Text('POINTS')),
-              DataColumn2(label: Text('ELIGIBILITY')),
-              DataColumn2(label: Text('ACTIONS'))
+              DataColumn(label: Text('STUDENT')),
+              DataColumn(label: Text('ID')),
+              DataColumn(label: Text('DEPARTMENT')),
+              DataColumn(label: Text('BATCH')),
+              DataColumn(label: Text('POINTS')),
+              DataColumn(label: Text('ELIGIBILITY')),
+              DataColumn(label: Text('ACTIONS'))
             ],
             source: _studentSource));
   }
@@ -219,10 +216,10 @@ class _ModuleScreenState extends State<ModuleScreen> {
                         prefixIcon: Icon(Icons.search),
                         hintText: 'Search student or activity',
                         isDense: true),
-                    onChanged: (v) => setState(() => query = v))),
+                    onChanged: _submissionSource.updateQuery)),
             const SizedBox(width: 12),
             DropdownButton<String>(
-                value: 'All statuses',
+                value: _submissionStatus,
                 items: const [
                   'All statuses',
                   'Pending',
@@ -232,22 +229,25 @@ class _ModuleScreenState extends State<ModuleScreen> {
                 ]
                     .map((x) => DropdownMenuItem(value: x, child: Text(x)))
                     .toList(),
-                onChanged: (_) => {})
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => _submissionStatus = value);
+                  _submissionSource.updateStatus(value);
+                })
           ]),
           const SizedBox(height: 12),
           SizedBox(
               height: 410,
-              child: PaginatedDataTable2(
+              child: PaginatedDataTable(
                   rowsPerPage: 5,
-                  minWidth: 900,
                   columns: const [
-                    DataColumn2(label: Text('STUDENT')),
-                    DataColumn2(label: Text('ACTIVITY')),
-                    DataColumn2(label: Text('GROUP')),
-                    DataColumn2(label: Text('POINTS')),
-                    DataColumn2(label: Text('STATUS')),
-                    DataColumn2(label: Text('SUBMITTED')),
-                    DataColumn2(label: Text('ACTIONS'))
+                    DataColumn(label: Text('STUDENT')),
+                    DataColumn(label: Text('ACTIVITY')),
+                    DataColumn(label: Text('GROUP')),
+                    DataColumn(label: Text('POINTS')),
+                    DataColumn(label: Text('STATUS')),
+                    DataColumn(label: Text('SUBMITTED')),
+                    DataColumn(label: Text('ACTIONS'))
                   ],
                   source: _submissionSource))
         ])),
@@ -384,7 +384,7 @@ class _ModuleScreenState extends State<ModuleScreen> {
       ]));
 }
 
-class _StudentSource extends mui.DataTableSource {
+class _StudentSource extends DataTableSource {
   _StudentSource(this.students, this.role, this.selected,
       {required this.onAction});
   final List<Student> students;
@@ -396,7 +396,8 @@ class _StudentSource extends mui.DataTableSource {
   List<Student> get _visibleStudents => students
       .where((student) =>
           student.name.toLowerCase().contains(_query.toLowerCase()) ||
-          student.rollNo.toLowerCase().contains(_query.toLowerCase()))
+          student.rollNo.toLowerCase().contains(_query.toLowerCase()) ||
+          student.department.toLowerCase().contains(_query.toLowerCase()))
       .toList();
 
   void updateQuery(String query) {
@@ -405,13 +406,14 @@ class _StudentSource extends mui.DataTableSource {
   }
 
   @override
-  mui.DataRow? getRow(int index) {
+  DataRow? getRow(int index) {
     final visibleStudents = _visibleStudents;
     if (index >= visibleStudents.length) return null;
     final student = visibleStudents[index];
     final points = getStudentPoints(student.id);
     final eligible = points >= 120;
-    return DataRow2(
+    return DataRow.byIndex(
+        index: index,
         selected: selected.contains(index),
         onSelectChanged: (v) {
           if (v == true) {
@@ -422,14 +424,14 @@ class _StudentSource extends mui.DataTableSource {
           notifyListeners();
         },
         cells: [
-          mui.DataCell(Text(student.name)),
-          mui.DataCell(Text(student.rollNo)),
-          mui.DataCell(Text(student.department)),
-          mui.DataCell(Text(student.batch)),
-          mui.DataCell(Text('$points / 120')),
-          mui.DataCell(StatusPill(eligible ? 'Eligible' : 'In progress',
+          DataCell(Text(student.name)),
+          DataCell(Text(student.rollNo)),
+          DataCell(Text(student.department)),
+          DataCell(Text(student.batch)),
+          DataCell(Text('$points / 120')),
+          DataCell(StatusPill(eligible ? 'Eligible' : 'In progress',
               color: eligible ? AdminColors.greenDark : AdminColors.slate)),
-          mui.DataCell(IconButton(
+          DataCell(IconButton(
               onPressed: role.canEdit ? () => onAction(student.name) : null,
               icon: Icon(
                   role.canEdit
@@ -447,12 +449,23 @@ class _StudentSource extends mui.DataTableSource {
   int get selectedRowCount => selected.length;
 }
 
-class _SubmissionSource extends mui.DataTableSource {
+class _SubmissionSource extends DataTableSource {
   _SubmissionSource(this.canEdit, this.act, this.certificates);
   final bool canEdit;
   final void Function(String, String) act;
   final List<Certificate> certificates;
-  List<Certificate> get visibleRows => certificates;
+  String _query = '';
+  String _statusFilter = 'All statuses';
+
+  void updateQuery(String query) {
+    _query = query.trim().toLowerCase();
+    notifyListeners();
+  }
+
+  void updateStatus(String status) {
+    _statusFilter = status;
+    notifyListeners();
+  }
 
   String _status(Certificate certificate) => switch (certificate.status) {
         CertificateStatus.pending => 'Pending',
@@ -462,6 +475,19 @@ class _SubmissionSource extends mui.DataTableSource {
           'Approved',
       };
 
+  List<Certificate> get visibleRows => certificates.where((certificate) {
+        final studentName =
+            getStudentById(certificate.studentId)?.name.toLowerCase() ?? '';
+        final matchesQuery = _query.isEmpty ||
+            studentName.contains(_query) ||
+            certificate.title.toLowerCase().contains(_query) ||
+            certificate.fileName.toLowerCase().contains(_query);
+        final matchesStatus =
+            _statusFilter == 'All statuses' ||
+            _status(certificate) == _statusFilter;
+        return matchesQuery && matchesStatus;
+      }).toList();
+
   String _group(Certificate certificate) => switch (certificate.group) {
         ActivityGroup.groupI => 'I',
         ActivityGroup.groupII => 'II',
@@ -469,7 +495,7 @@ class _SubmissionSource extends mui.DataTableSource {
       };
 
   @override
-  mui.DataRow? getRow(int i) {
+  DataRow? getRow(int i) {
     final shown = visibleRows;
     if (i >= shown.length) return null;
     final r = shown[i];
@@ -479,14 +505,14 @@ class _SubmissionSource extends mui.DataTableSource {
         : status == 'Pending'
             ? AdminColors.amber
             : AdminColors.greenDark;
-    return mui.DataRow(cells: [
-      mui.DataCell(Text(getStudentById(r.studentId)?.name ?? 'Unknown student')),
-      mui.DataCell(Text(r.title)),
-      mui.DataCell(Text(_group(r))),
-      mui.DataCell(Text('${r.pointsAwarded > 0 ? r.pointsAwarded : r.pointsIfTrusted}')),
-      mui.DataCell(StatusPill(status, color: col)),
-      mui.DataCell(Text(r.uploadDate)),
-      mui.DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+    return DataRow(cells: [
+      DataCell(Text(getStudentById(r.studentId)?.name ?? 'Unknown student')),
+      DataCell(Text(r.title)),
+      DataCell(Text(_group(r))),
+      DataCell(Text('${r.pointsAwarded > 0 ? r.pointsAwarded : r.pointsIfTrusted}')),
+      DataCell(StatusPill(status, color: col)),
+      DataCell(Text(r.uploadDate)),
+      DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(
             tooltip: 'Review details',
             onPressed: () => act(r.title, 'Open submission details'),

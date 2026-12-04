@@ -23,17 +23,17 @@ class CertificateDetailScreen extends StatelessWidget {
     };
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Certificate')),
+      appBar: AppBar(title: Text('Certificate')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.pagePadding),
+        padding: EdgeInsets.all(AppSpacing.pagePadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionHeader(title: 'Certificate'),
-            const SizedBox(height: AppSpacing.sm),
+            SectionHeader(title: 'Certificate'),
+            SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   children: [
                     InfoRow(label: 'Title', value: certificate.title),
@@ -44,12 +44,12 @@ class CertificateDetailScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Extracted details'),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.lg),
+            SectionHeader(title: 'Extracted details'),
+            SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   children: [
                     InfoRow(label: 'Detected type', value: ef.detectedType),
@@ -61,48 +61,48 @@ class CertificateDetailScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Status'),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.lg),
+            SectionHeader(title: 'Status'),
+            SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         StatusChip(status: certificate.status),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(statusLabel, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                        SizedBox(width: AppSpacing.sm),
+                        Text(statusLabel, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                       ],
                     ),
                     if (certificate.flagReason != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      const Text('Flag reason', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-                      const SizedBox(height: 2),
-                      Text(certificate.flagReason!, style: const TextStyle(color: AppColors.statusFlaggedFg, fontSize: 13)),
+                      SizedBox(height: AppSpacing.md),
+                      Text('Flag reason', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                      SizedBox(height: 2),
+                      Text(certificate.flagReason!, style: TextStyle(color: AppColors.statusFlaggedFg, fontSize: 13)),
                     ],
                     if (certificate.rejectReason != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      const Text('Reject reason', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-                      const SizedBox(height: 2),
-                      Text(certificate.rejectReason!, style: const TextStyle(color: AppColors.statusRejectedFg, fontSize: 13)),
+                      SizedBox(height: AppSpacing.md),
+                      Text('Reject reason', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                      SizedBox(height: 2),
+                      Text(certificate.rejectReason!, style: TextStyle(color: AppColors.statusRejectedFg, fontSize: 13)),
                     ],
                   ],
                 ),
               ),
             ),
             if (certificate.pointsAwarded > 0) ...[
-              const SizedBox(height: AppSpacing.lg),
-              const SectionHeader(title: 'Points'),
-              const SizedBox(height: AppSpacing.sm),
+              SizedBox(height: AppSpacing.lg),
+              SectionHeader(title: 'Points'),
+              SizedBox(height: AppSpacing.sm),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
+                  padding: EdgeInsets.all(AppSpacing.md),
                   child: Text(
                     '+${certificate.pointsAwarded} points awarded',
-                    style: const TextStyle(color: AppColors.accent, fontSize: 16, fontWeight: FontWeight.w800),
+                    style: TextStyle(color: AppColors.accent, fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),

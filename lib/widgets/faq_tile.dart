@@ -31,8 +31,8 @@ class FaqSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(title: "FAQ's"),
-        const SizedBox(height: AppSpacing.md),
+        SectionHeader(title: "FAQ's"),
+        SizedBox(height: AppSpacing.md),
         for (final item in _items) FaqTile(question: item.$1, answer: item.$2),
       ],
     );
@@ -56,13 +56,13 @@ class FaqTile extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.cardPadding),
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.cardPadding),
           child: ExpansionTile(
             tilePadding: EdgeInsets.zero,
-            childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
+            childrenPadding: EdgeInsets.only(bottom: AppSpacing.md),
             title: Text(
               question,
-              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
             ),
             iconColor: AppColors.accent,
             collapsedIconColor: AppColors.textSecondary,
@@ -70,13 +70,13 @@ class FaqTile extends StatelessWidget {
             children: [
               Text(
                 answer,
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.5),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.5),
               ),
             ],
           ),
         ),
         if (showDivider)
-          const Divider(
+          Divider(
             height: 1,
             indent: AppSpacing.cardPadding,
             endIndent: AppSpacing.cardPadding,

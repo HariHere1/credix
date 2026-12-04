@@ -21,7 +21,7 @@ class GroupPointsCard extends StatelessWidget {
     final pct = (earned / max).clamp(0.0, 1.0);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -34,15 +34,15 @@ class GroupPointsCard extends StatelessWidget {
                 ),
                 Text(
                   '$earned / $max',
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.sm),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: TweenAnimationBuilder<double>(
-                duration: const Duration(milliseconds: 800),
+                duration: Duration(milliseconds: 800),
                 curve: Curves.easeOutCubic,
                 tween: Tween(begin: 0, end: pct),
                 builder: (context, value, _) => LinearProgressIndicator(value: value, minHeight: 6, color: color, backgroundColor: AppColors.surfaceVariant),

@@ -21,15 +21,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _submit() {
     if ([_rollCtrl, _nameCtrl, _emailCtrl, _pwCtrl, _confirmPwCtrl].any((c) => c.text.trim().isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fill in all fields.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Please fill in all fields.')));
       return;
     }
     if (_pwCtrl.text != _confirmPwCtrl.text) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Passwords do not match.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Passwords do not match.')));
       return;
     }
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const StudentShell()),
+      MaterialPageRoute(builder: (_) => StudentShell()),
       (route) => false,
     );
   }
@@ -49,14 +49,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
+          padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
-                  const Column(
+                  IconButton(onPressed: () => Navigator.of(context).pop(), icon: Icon(Icons.arrow_back)),
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('CREDIX', style: TextStyle(color: AppColors.textDisabled, fontSize: 11, letterSpacing: 1.2)),
@@ -65,19 +65,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.xl),
+              SizedBox(height: AppSpacing.xl),
               Center(child: Container(width: 110, height: 4, decoration: BoxDecoration(color: AppColors.textPrimary, borderRadius: BorderRadius.circular(4)))),
-              const SizedBox(height: AppSpacing.xl),
-              const Text('Create your CREDIX account', style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w500)),
-              const SizedBox(height: 6),
-              const Text('Register to upload certificates and track your activity points.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-              const SizedBox(height: AppSpacing.xl),
-              TextFormField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full Name')),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(controller: _rollCtrl, decoration: const InputDecoration(labelText: 'Roll Number')),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email')),
-              const SizedBox(height: AppSpacing.md),
+              SizedBox(height: AppSpacing.xl),
+              Text('Create your CREDIX account', style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w500)),
+              SizedBox(height: 6),
+              Text('Register to upload certificates and track your activity points.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              SizedBox(height: AppSpacing.xl),
+              TextFormField(controller: _nameCtrl, decoration: InputDecoration(labelText: 'Full Name')),
+              SizedBox(height: AppSpacing.md),
+              TextFormField(controller: _rollCtrl, decoration: InputDecoration(labelText: 'Roll Number')),
+              SizedBox(height: AppSpacing.md),
+              TextFormField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: 'Email')),
+              SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _pwCtrl,
                 obscureText: _obscurePw,
@@ -89,7 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
+              SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _confirmPwCtrl,
                 obscureText: _obscureConfirm,
@@ -101,13 +101,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              SizedBox(height: 50, child: ElevatedButton(onPressed: _submit, child: const Text('Register'))),
-              const SizedBox(height: AppSpacing.md),
+              SizedBox(height: AppSpacing.xl),
+              SizedBox(height: 50, child: ElevatedButton(onPressed: _submit, child: Text('Register'))),
+              SizedBox(height: AppSpacing.md),
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Already have an account? Login'),
+                  child: Text('Already have an account? Login'),
                 ),
               ),
             ],

@@ -36,66 +36,24 @@ class PointsTab extends StatelessWidget {
 
     return Scaffold(
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.pagePadding,
           AppSpacing.sm,
           AppSpacing.pagePadding,
-          112,
+          AppSpacing.xl,
         ),
         children: [
-          const ScreenHeader(title: 'Points'),
-          const SizedBox(height: AppSpacing.md),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(
-                  color: AppColors.accentSoft,
-                  borderRadius: BorderRadius.circular(999)),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.circle, color: AppColors.autoApprovedFg, size: 8),
-                SizedBox(width: 7),
-                Text('Active Academic Cycle',
-                    style: TextStyle(
-                        color: AppColors.autoApprovedFg,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700)),
-              ]),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Expanded(
-                child: Text('My Points',
-                    style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 27,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.7)),
-              ),
-              Text('KTU 2024 Regs',
-                  style: const TextStyle(
-                      color: AppColors.autoApprovedFg,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700)),
-            ],
-          ),
-          const SizedBox(height: 5),
-          const Text('B.Tech Computer Science · Academic Year 2024–25',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
-          const SizedBox(height: AppSpacing.lg),
+          ScreenHeader(title: 'Points'),
+          SizedBox(height: AppSpacing.sm),
           _pointsHero(total),
-          const SizedBox(height: AppSpacing.lg),
+          SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              const Icon(Icons.pie_chart_outline_rounded,
+              Icon(Icons.pie_chart_outline_rounded,
                   color: AppColors.autoApprovedFg, size: 20),
-              const SizedBox(width: 7),
-              const Expanded(
-                child: Text('BREAKDOWN BY GROUP',
+              SizedBox(width: 7),
+              Expanded(
+                child: Text('Points by group',
                     style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 16,
@@ -103,13 +61,13 @@ class PointsTab extends StatelessWidget {
                         letterSpacing: 0.3)),
               ),
               Text('40 Max / Group',
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600)),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           _groupCard(
             group: 'GROUP I',
             title: 'Technical & Professional Development',
@@ -118,36 +76,36 @@ class PointsTab extends StatelessWidget {
             iconColor: AppColors.autoApprovedFg,
             iconBackground: AppColors.accentSoft,
             detail: 'Hackathons, technical training and presentations.',
-            chips: const ['Hackathons', 'Paper Presentation', 'Bootcamps'],
+            chips: ['Hackathons', 'Paper Presentation', 'Bootcamps'],
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           _groupCard(
             group: 'GROUP II',
             title: 'Sports, Cultural & NSS',
             points: pointsByGroup[ActivityGroup.groupII]!,
             icon: Icons.sports_martial_arts_rounded,
-            iconColor: const Color(0xFF58617A),
-            iconBackground: const Color(0xFFECEFF8),
+            iconColor: AppColors.groupII,
+            iconBackground: AppColors.surfaceVariant,
             detail: flagged > 0
                 ? '$flagged flagged submission pending revision'
                 : 'Sports, arts, volunteering and service activities.',
             flagged: flagged > 0,
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           _groupCard(
             group: 'GROUP III',
             title: 'Leadership, Clubs & Social Impact',
             points: pointsByGroup[ActivityGroup.groupIII]!,
             icon: Icons.groups_rounded,
-            iconColor: AppColors.autoApprovedFg,
-            iconBackground: AppColors.accentSoft,
+            iconColor: AppColors.groupIII,
+            iconBackground: AppColors.surfaceVariant,
             detail: 'Student council, tech fests, outreach and green campus initiatives.',
           ),
-          const SizedBox(height: AppSpacing.lg),
+          SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              const Expanded(
-                child: Text('RECENT ACTIVITY CREDITS',
+              Expanded(
+                child: Text('Recent activity credits',
                     style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 15,
@@ -155,36 +113,36 @@ class PointsTab extends StatelessWidget {
                         letterSpacing: 0.3)),
               ),
               Text('${approved.length} Verified',
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.autoApprovedFg,
                       fontSize: 12,
                       fontWeight: FontWeight.w700)),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           if (approved.isEmpty)
-            const _EmptyCreditsCard()
+            _EmptyCreditsCard()
           else
             ...approved.map((certificate) => Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
                   child: _creditCard(context, certificate),
                 )),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           SizedBox(
             height: 54,
             child: ElevatedButton.icon(
               onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
+                SnackBar(
                     content:
                         Text('Points summary PDF is not connected in this prototype.')),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF414646),
-                foregroundColor: Colors.white,
-                shape: const StadiumBorder(),
+                backgroundColor: AppColors.accent,
+                foregroundColor: AppColors.onAccent,
+                shape: StadiumBorder(),
               ),
-              icon: const Icon(Icons.download_rounded, color: AppColors.accent),
-              label: const Text('Download Points Summary Report (PDF)',
+              icon: Icon(Icons.download_rounded, color: AppColors.onAccent),
+              label: Text('Download Points Summary Report (PDF)',
                   style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
@@ -198,16 +156,16 @@ class PointsTab extends StatelessWidget {
     final remaining = (maximum - total).clamp(0, maximum);
     final percent = ((total / maximum) * 100).round().clamp(0, 100);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg + 2),
+      padding: EdgeInsets.all(AppSpacing.lg + 2),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFDFEFE), Color(0xFFF0FBF6)],
+          colors: [Color(0xFF176B4B), Color(0xFF104B37)],
         ),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.whiteBorder),
-        boxShadow: const [
+        border: Border.all(color: Color(0xFF2B8060)),
+        boxShadow: [
           BoxShadow(
               color: Color(0x090B1720), blurRadius: 18, offset: Offset(0, 8)),
         ],
@@ -221,37 +179,37 @@ class PointsTab extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'TOTAL POINTS EARNED',
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: Color(0xFFD5E9DE),
                         fontSize: 12,
                         letterSpacing: 0.7,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 9),
+                    SizedBox(height: 9),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
                           '$total',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'DMSans',
-                            color: AppColors.textPrimary,
-                            fontSize: 48,
+                            color: Colors.white,
+                            fontSize: 50,
                             height: 0.98,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -1.5,
                           ),
                         ),
-                        const SizedBox(width: 7),
-                        const Padding(
+                        SizedBox(width: 7),
+                        Padding(
                           padding: EdgeInsets.only(bottom: 4),
                           child: Text(
                             'of 120 pts',
                             style: TextStyle(
-                              color: AppColors.textSecondary,
+                              color: Color(0xFFD5E9DE),
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
                             ),
@@ -259,11 +217,11 @@ class PointsTab extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 7),
+                    SizedBox(height: 7),
                     Text(
                       '$percent% of your 120-point requirement',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: Color(0xFFD5E9DE),
                         fontSize: 12,
                       ),
                     ),
@@ -278,18 +236,21 @@ class PointsTab extends StatelessWidget {
                         : total,
                 max: maximum,
                 size: 94,
-                secondary: const Color(0xFFE7ECE9),
+                primary: Color(0xFF8DE0B0),
+                secondary: Color(0xFF397A62),
+                labelColor: Colors.white,
+                secondaryTextColor: Color(0xFFD5E9DE),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            padding: EdgeInsets.symmetric(horizontal: 13, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.78),
+              color: Color(0xFF286D53),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE8F1EC)),
+              border: Border.all(color: Color(0xFF43836B)),
             ),
             child: Row(
               children: [
@@ -297,30 +258,30 @@ class PointsTab extends StatelessWidget {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: AppColors.accentSoft,
+                    color: Colors.white.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.hourglass_bottom_rounded,
-                    color: AppColors.autoApprovedFg,
+                    color: Colors.white,
                     size: 18,
                   ),
                 ),
-                const SizedBox(width: 9),
+                SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     '$remaining points remaining',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: Colors.white,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const Text(
+                Text(
                   'Degree target',
                   style: TextStyle(
-                    color: AppColors.autoApprovedFg,
+                    color: Color(0xFFBCEBD0),
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -346,12 +307,12 @@ class PointsTab extends StatelessWidget {
   }) {
     final progress = (points / 40).clamp(0.0, 1.0);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.whiteBorder),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
               color: Color(0x080B1720), blurRadius: 14, offset: Offset(0, 6)),
         ],
@@ -365,7 +326,7 @@ class PointsTab extends StatelessWidget {
                 color: iconBackground, borderRadius: BorderRadius.circular(14)),
             child: Icon(icon, color: iconColor, size: 22),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,11 +337,11 @@ class PointsTab extends StatelessWidget {
                           fontSize: 11,
                           letterSpacing: 0.6,
                           fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2),
                   Text(title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w600)),
@@ -391,13 +352,13 @@ class PointsTab extends StatelessWidget {
                   color: points == 0 ? AppColors.textSecondary : AppColors.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700)),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 3, left: 3),
             child: Text('/ 40 pts',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           ),
         ]),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
           child: LinearProgressIndicator(
@@ -407,7 +368,7 @@ class PointsTab extends StatelessWidget {
               backgroundColor: AppColors.surfaceVariant),
         ),
         if (chips.isNotEmpty) ...[
-          const SizedBox(height: 11),
+          SizedBox(height: 11),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -415,35 +376,35 @@ class PointsTab extends StatelessWidget {
               final value = chip == 'Hackathons' ? points : 0;
               return Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                     color: AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(999)),
                 child: Text('$chip: $value pts',
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textSecondary, fontSize: 11)),
               );
             }).toList(),
           ),
         ] else ...[
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            padding: EdgeInsets.symmetric(horizontal: 11, vertical: 9),
             decoration: BoxDecoration(
               color: flagged ? AppColors.dangerSoft : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(children: [
               if (flagged) ...[
-                const Icon(Icons.error_outline, color: AppColors.danger, size: 16),
-                const SizedBox(width: 6),
+                Icon(Icons.error_outline, color: AppColors.danger, size: 16),
+                SizedBox(width: 6),
               ],
               Expanded(
                 child: Text(detail,
                     style: TextStyle(
                         color: flagged
-                            ? const Color(0xFFB91C1C)
+                            ? Color(0xFFB91C1C)
                             : AppColors.textSecondary,
                         fontSize: 12)),
               ),
@@ -461,7 +422,7 @@ class PointsTab extends StatelessWidget {
       ActivityGroup.groupIII => 'Group III',
     };
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(18),
@@ -478,53 +439,53 @@ class PointsTab extends StatelessWidget {
             child: Icon(_activityIcon(certificate.activityType),
                 color: AppColors.onAccent, size: 21),
           ),
-          const SizedBox(width: 9),
+          SizedBox(width: 9),
           Expanded(
             child: Text(certificate.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w700)),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            padding: EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             decoration: BoxDecoration(
                 color: AppColors.accent,
                 borderRadius: BorderRadius.circular(999)),
             child: Text('+${certificate.pointsAwarded} Pts',
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.onAccent,
                     fontSize: 12,
                     fontWeight: FontWeight.w700)),
           ),
         ]),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         Row(children: [
-          const Icon(Icons.calendar_today_outlined,
+          Icon(Icons.calendar_today_outlined,
               color: AppColors.textSecondary, size: 14),
-          const SizedBox(width: 6),
+          SizedBox(width: 6),
           Text(_formatDate(certificate.uploadDate),
-              style: const TextStyle(
+              style: TextStyle(
                   color: AppColors.textSecondary, fontSize: 12)),
-          const SizedBox(width: 7),
-          const Text('·', style: TextStyle(color: AppColors.accent)),
-          const SizedBox(width: 7),
+          SizedBox(width: 7),
+          Text('Ãƒâ€šÃ‚Â·', style: TextStyle(color: AppColors.accent)),
+          SizedBox(width: 7),
           Text(groupName,
-              style: const TextStyle(
+              style: TextStyle(
                   color: AppColors.textSecondary, fontSize: 12)),
-          const Spacer(),
+          Spacer(),
           TextButton.icon(
             onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Certificate viewer is a mock preview.')),
+              SnackBar(content: Text('Certificate viewer is a mock preview.')),
             ),
             style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 30),
+                minimumSize: Size(0, 30),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            icon: const Icon(Icons.visibility_outlined, size: 15),
-            label: const Text('View Certificate', style: TextStyle(fontSize: 11)),
+            icon: Icon(Icons.visibility_outlined, size: 15),
+            label: Text('View Certificate', style: TextStyle(fontSize: 11)),
           ),
         ]),
       ]),
@@ -565,7 +526,7 @@ class _EmptyCreditsCard extends StatelessWidget {
   const _EmptyCreditsCard();
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
         child: Center(
           child: Text('Approved activity credits will appear here.',
