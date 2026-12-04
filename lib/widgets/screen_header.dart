@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_theme.dart';
 import 'brand_mark.dart';
 
 /// Compact brand bar shared by the app's main tabs.
@@ -29,6 +30,22 @@ class ScreenHeader extends StatelessWidget {
                 SizedBox(height: 3),
                 Text(title, style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.1, fontWeight: FontWeight.w500)),
               ],
+            ),
+          ),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: AppThemeController.mode,
+            builder: (context, mode, _) => IconButton(
+              tooltip: mode == ThemeMode.dark ? 'Switch to light mode' : 'Switch to dark mode',
+              onPressed: () => AppThemeController.setDarkMode(mode != ThemeMode.dark),
+              icon: Icon(
+                mode == ThemeMode.dark
+                    ? Icons.light_mode_outlined
+                    : Icons.dark_mode_outlined,
+                color: AppColors.textSecondary,
+                size: 21,
+              ),
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints(minWidth: 40, minHeight: 44),
             ),
           ),
           IconButton(

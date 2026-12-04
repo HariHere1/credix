@@ -3,7 +3,6 @@ import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/info_row.dart';
 import '../../widgets/faq_tile.dart';
@@ -104,22 +103,6 @@ class AdvisorAccountTab extends StatelessWidget {
                   _row(context, Icons.help_outline, 'Help'),
                   Divider(color: AppColors.divider, height: 1),
                   _row(context, Icons.info_outline, 'App version 1.0.0'),
-                  Divider(color: AppColors.divider, height: 1),
-                  ValueListenableBuilder<ThemeMode>(
-                    valueListenable: AppThemeController.mode,
-                    builder: (context, mode, _) => SwitchListTile.adaptive(
-                      value: mode == ThemeMode.dark,
-                      onChanged: AppThemeController.setDarkMode,
-                      secondary: Icon(
-                        mode == ThemeMode.dark
-                            ? Icons.dark_mode_rounded
-                            : Icons.light_mode_outlined,
-                        color: AppColors.accent,
-                      ),
-                      title: Text('Dark mode'),
-                      subtitle: Text('Use a darker palette in low light.'),
-                    ),
-                  ),
                 ],
               ),
             ),

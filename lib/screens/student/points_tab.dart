@@ -253,6 +253,7 @@ class PointsTab extends StatelessWidget {
               border: Border.all(color: Color(0xFF43836B)),
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
                   width: 32,
@@ -269,21 +270,31 @@ class PointsTab extends StatelessWidget {
                 ),
                 SizedBox(width: 9),
                 Expanded(
-                  child: Text(
-                    '$remaining points remaining',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Text(
-                  'Degree target',
-                  style: TextStyle(
-                    color: Color(0xFFBCEBD0),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$remaining points remaining',
+                          softWrap: true,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            height: 1.25,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Degree target',
+                          style: TextStyle(
+                            color: Color(0xFFBCEBD0),
+                            fontSize: 11,
+                            height: 1.2,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                   ),
                 ),
               ],
@@ -404,7 +415,7 @@ class PointsTab extends StatelessWidget {
                 child: Text(detail,
                     style: TextStyle(
                         color: flagged
-                            ? Color(0xFFB91C1C)
+                            ? AppColors.danger
                             : AppColors.textSecondary,
                         fontSize: 12)),
               ),
@@ -462,7 +473,11 @@ class PointsTab extends StatelessWidget {
           ),
         ]),
         SizedBox(height: 8),
-        Row(children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          runSpacing: 4,
+          children: [
           Icon(Icons.calendar_today_outlined,
               color: AppColors.textSecondary, size: 14),
           SizedBox(width: 6),
@@ -475,8 +490,11 @@ class PointsTab extends StatelessWidget {
           Text(groupName,
               style: TextStyle(
                   color: AppColors.textSecondary, fontSize: 12)),
-          Spacer(),
-          TextButton.icon(
+        ]),
+        SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
             onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Certificate viewer is a mock preview.')),
             ),
@@ -487,7 +505,7 @@ class PointsTab extends StatelessWidget {
             icon: Icon(Icons.visibility_outlined, size: 15),
             label: Text('View Certificate', style: TextStyle(fontSize: 11)),
           ),
-        ]),
+        ),
       ]),
     );
   }

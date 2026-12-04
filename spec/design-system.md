@@ -23,7 +23,7 @@ CREDIX should feel like a calm, dependable campus record: clear enough to use be
 
 ### Dark mode
 
-Dark mode keeps the forest-green identity while moving large surfaces to deep green-black tones. Use `#0D1511` for the canvas, `#16211B` for surfaces, `#24332B` for raised/input surfaces, `#F0F5F1` for primary text, and `#B3C1B8` for secondary text. Use brighter mint green for primary actions and selected navigation. Place the mode switch in Account settings for student and advisor roles; it applies across the app session.
+Dark mode keeps the campus-green identity while using neutral charcoal foundations so content does not take on a muddy green cast. Use `#111613` for the canvas, `#191F1B` for main surfaces, `#29332D` for raised/input surfaces, `#F2F5F2` for primary text, and `#B8C2BB` for secondary text. Use `#58C987` for primary actions and `#9CE5B6` for selected navigation and positive status text. Place the theme button in the shared screen header; it applies across the app session.
 
 Use DM Sans throughout. Screen titles are 23–28sp, section headings 15–17sp, body copy 13–15sp, and metadata no smaller than 11sp. Prefer sentence case. Keep content left aligned and use the page margin and spacing tokens consistently. Cards use white surfaces, fine green-gray borders, and 16–20px corners; reserve stronger emphasis for the points summary and important next action.
 
@@ -31,7 +31,7 @@ Use DM Sans throughout. Screen titles are 23–28sp, section headings 15–17sp,
 
 - Student tabs: Certificates, Points, Account. Advisor tabs: Review queue, Students, Analytics, Advisor.
 - Use a persistent, legible bottom navigation with a pale-green selected state and deep-green icon/text.
-- Keep a light/dark appearance switch in Account settings for student and advisor roles.
+- Keep a light/dark appearance button in the shared header for student and advisor roles.
 - Keep lists vertically scannable, place status directly beside its record, and make attention states explain the next action.
 - Maintain responsive single-column layouts on phones, safe-area padding, visible focus states, and touch targets of at least 44px.
 - Respect reduced-motion settings; use motion only to confirm a user action.

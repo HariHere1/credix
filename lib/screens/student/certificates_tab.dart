@@ -49,21 +49,15 @@ class _CertificatesTabState extends State<CertificatesTab> {
     };
 
     return Scaffold(
-      body: Column(
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pagePadding,
+          AppSpacing.sm,
+          AppSpacing.pagePadding,
+          88,
+        ),
         children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.pagePadding),
-            child: ScreenHeader(title: 'Certificates'),
-          ),
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.pagePadding,
-                AppSpacing.sm,
-                AppSpacing.pagePadding,
-                88,
-              ),
-              children: [
+                ScreenHeader(title: 'Certificates'),
                 if (attention.isNotEmpty) ...[
                   _attentionBanner(attention.length),
                   SizedBox(height: AppSpacing.md),
@@ -101,9 +95,6 @@ class _CertificatesTabState extends State<CertificatesTab> {
                   _section(_filter, visible, AppColors.accent),
                 SizedBox(height: AppSpacing.sm),
                 _guidelinesCard(),
-              ],
-            ),
-          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -350,11 +341,6 @@ class _CertificatesTabState extends State<CertificatesTab> {
                           ),
                         ]),
                         SizedBox(height: 4),
-                        Text(
-                          'Certificate details need review before points can be credited.',
-                          style: TextStyle(
-                              color: AppColors.danger, fontSize: 12),
-                        ),
                         SizedBox(height: 10),
                         ElevatedButton(
                           onPressed: () => _openDetail(certificate),
@@ -415,7 +401,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                     SizedBox(width: 6),
                     Text('+${certificate.pointsAwarded} pts credited to transcript',
                         style: TextStyle(
-                            color: Color(0xFF006B3C),
+                            color: AppColors.autoApprovedFg,
                             fontSize: 12,
                             fontWeight: FontWeight.w700)),
                     Spacer(),

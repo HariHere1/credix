@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../data/mock_data.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/screen_header.dart';
 import '../auth/login_screen.dart';
 import '../../models/student.dart';
@@ -35,8 +34,6 @@ class StudentAccountTab extends StatelessWidget {
           _profileCard(student.name, student.department, initials),
           SizedBox(height: AppSpacing.lg),
           _institutionalRecords(context, student.rollNo, student.email, student.batch),
-          SizedBox(height: AppSpacing.lg),
-          _appearanceCard(),
           SizedBox(height: AppSpacing.lg),
           Padding(
             padding: EdgeInsets.only(left: 4, bottom: 8),
@@ -137,24 +134,6 @@ class StudentAccountTab extends StatelessWidget {
             ]),
           ),
         ]),
-      );
-
-  Widget _appearanceCard() => ValueListenableBuilder<ThemeMode>(
-        valueListenable: AppThemeController.mode,
-        builder: (context, mode, _) => Card(
-          child: SwitchListTile.adaptive(
-            value: mode == ThemeMode.dark,
-            onChanged: AppThemeController.setDarkMode,
-            secondary: Icon(
-              mode == ThemeMode.dark
-                  ? Icons.dark_mode_rounded
-                  : Icons.light_mode_outlined,
-              color: AppColors.accent,
-            ),
-            title: Text('Dark mode'),
-            subtitle: Text('Use a darker palette in low light.'),
-          ),
-        ),
       );
 
   Widget _institutionalRecords(
