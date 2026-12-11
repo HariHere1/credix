@@ -59,7 +59,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('CREDIX', style: TextStyle(color: AppColors.textDisabled, fontSize: 11, letterSpacing: 1.2)),
+                      Text('CREDIX', style: TextStyle(color: AppColors.textDisabled, fontSize: 12, letterSpacing: 1.2)),
                       Text('Register', style: TextStyle(color: AppColors.textPrimary, fontSize: 24, fontWeight: FontWeight.w700)),
                     ],
                   ),

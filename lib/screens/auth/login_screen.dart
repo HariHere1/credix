@@ -26,12 +26,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _advisorRole = widget.initialAdvisorRole;
-    _identifierCtrl = TextEditingController(
-      text: _advisorRole ? kMockAdvisor.email : kMockStudent.rollNo,
-    );
-    _passwordCtrl = TextEditingController(
-      text: _advisorRole ? kMockAdvisor.password : kMockStudent.password,
-    );
+    _identifierCtrl = TextEditingController();
+    _passwordCtrl = TextEditingController();
   }
 
   void _login() {
@@ -157,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           icon: Icon(Icons.arrow_forward_rounded, color: Colors.white),
                           label: Text('Login'),
                           iconAlignment: IconAlignment.end,
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent, textStyle: TextStyle(fontFamily: 'DMSans', fontSize: 17, fontWeight: FontWeight.w700), shape: StadiumBorder()),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.buttonPrimaryStrong, foregroundColor: AppColors.onButtonPrimary, textStyle: TextStyle(fontFamily: 'DMSans', fontSize: 17, fontWeight: FontWeight.w700), shape: StadiumBorder()),
                         ),
                       ),
                     ],
@@ -190,8 +186,8 @@ class _LoginScreenState extends State<LoginScreen> {
       child: GestureDetector(
         onTap: () => setState(() {
           _advisorRole = advisor;
-          _identifierCtrl.text = advisor ? kMockAdvisor.email : kMockStudent.rollNo;
-          _passwordCtrl.text = advisor ? kMockAdvisor.password : kMockStudent.password;
+          _identifierCtrl.clear();
+          _passwordCtrl.clear();
         }),
         child: AnimatedContainer(
           duration: Duration(milliseconds: 180),

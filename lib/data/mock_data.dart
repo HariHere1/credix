@@ -1,5 +1,15 @@
 import '../models/models.dart';
 
+const int kPointsPerGroupCap = 40;
+const int kTotalPointsRequirement = 120;
+const List<String> kActivityGroupNames = ['Group I', 'Group II', 'Group III'];
+
+String activityGroupLabel(ActivityGroup group) => switch (group) {
+      ActivityGroup.groupI => kActivityGroupNames[0],
+      ActivityGroup.groupII => kActivityGroupNames[1],
+      ActivityGroup.groupIII => kActivityGroupNames[2],
+    };
+
 const List<String> kActivityTypes = [
   'Hackathon',
   'Workshop',
@@ -13,7 +23,7 @@ const Student kMockStudent = Student(
   name: 'Alex Johnson',
   rollNo: 'CS2021001',
   email: 'alex.j@college.edu',
-  batch: '2021–2025',
+  batch: '2021-2025',
   department: 'Computer Science & Engineering',
   password: 'student123',
 );
@@ -23,7 +33,7 @@ const Student kHighScoringStudent = Student(
   name: 'Maria Garcia',
   rollNo: 'CS2021002',
   email: 'maria.g@college.edu',
-  batch: '2021–2025',
+  batch: '2021-2025',
   department: 'Computer Science & Engineering',
   password: 'student123',
 
@@ -34,7 +44,7 @@ const Student kLowscoringStudent = Student(
   name : 'Hari',
   rollNo : 'CS2021003',
   email: 'hari@college.edu',
-  batch: '2021–2025',
+  batch: '2021-2025',
   department: 'Computer Science & Engineering',
   password: 'student123',
 );
@@ -42,10 +52,13 @@ const Student kLowscoringStudent = Student(
 const Advisor kMockAdvisor = Advisor(
   id: 'a001',
   name: 'Tinu Thomas',
-  email: 'admin@gmail.com',
+  email: 'tinu.thomas@college.edu',
   department: 'Computer Science & Engineering',
   password: 'advisor123',
 );
+
+
+
 
 const List<Student> kMockStudents = [kMockStudent, kHighScoringStudent, kLowscoringStudent];
 
@@ -72,7 +85,7 @@ List<Certificate> kMockCertificates = [
   ),
   Certificate(
     id: 'c002',
-    studentId: 's001',
+    studentId: 's002',
     title: 'Seminar Project',
     activityType: 'Seminar',
     group: ActivityGroup.groupIII,
@@ -88,10 +101,12 @@ List<Certificate> kMockCertificates = [
     ),
     pointsAwarded: 0,
     pointsIfTrusted: 20,
+    confidencePercent: 74,
+    reasonType: 'name mismatch',
   ),
   Certificate(
     id: 'c003',
-    studentId: 's001',
+    studentId: 's003',
     title: 'Workshop Certificate',
     activityType: 'Workshop',
     group: ActivityGroup.groupII,
@@ -106,6 +121,8 @@ List<Certificate> kMockCertificates = [
       completionDate: '2024-09-18',
     ),
     flagReason: 'Activity type does not match the certificate.',
+    confidencePercent: 62,
+    reasonType: 'name mismatch',
     pointsAwarded: 0,
     pointsIfTrusted: 10,
   ),
@@ -128,6 +145,9 @@ List<Certificate> kMockCertificates = [
     rejectReason: 'The certificate could not be verified.',
     pointsAwarded: 0,
     pointsIfTrusted: 8,
+    reuploadAttempts: 1,
+    confidencePercent: 38,
+    reasonType: 'tamper',
   ),
 
   // High-scoring student: 40 approved points in each group (120 total).
@@ -149,6 +169,8 @@ List<Certificate> kMockCertificates = [
     ),
     pointsAwarded: 40,
     pointsIfTrusted: 40,
+    confidencePercent: 96,
+    reasonType: 'none detected',
   ),
   Certificate(
     id: 'c006',
@@ -168,6 +190,8 @@ List<Certificate> kMockCertificates = [
     ),
     pointsAwarded: 40,
     pointsIfTrusted: 40,
+    confidencePercent: 94,
+    reasonType: 'none detected',
   ),
   Certificate(
     id: 'c007',
@@ -187,23 +211,27 @@ List<Certificate> kMockCertificates = [
     ),
     pointsAwarded: 40,
     pointsIfTrusted: 40,
+    confidencePercent: 99,
+    reasonType: 'none detected',
   ),
 ];
 
-int getStudentPoints(String studentId) => kMockCertificates
-    .where((c) =>
-        c.studentId == studentId &&
-        (c.status == CertificateStatus.autoApproved ||
-            c.status == CertificateStatus.reviewed))
-    .fold(0, (sum, c) => sum + c.pointsAwarded);
+int getStudentPoints(String studentId) => ActivityGroup.values
+    .fold<int>(0, (sum, group) => sum + getGroupPoints(studentId, group));
 
-int getGroupPoints(String studentId, ActivityGroup group) => kMockCertificates
-    .where((c) =>
+int getGroupPoints(String studentId, ActivityGroup group) {
+  final points = kMockCertificates.where((c) =>
         c.studentId == studentId &&
         c.group == group &&
         (c.status == CertificateStatus.autoApproved ||
             c.status == CertificateStatus.reviewed))
     .fold(0, (sum, c) => sum + c.pointsAwarded);
+  return points < 0
+      ? 0
+      : points > kPointsPerGroupCap
+          ? kPointsPerGroupCap
+          : points;
+}
 
 List<Certificate> getStudentCertificates(String studentId) =>
     kMockCertificates.where((c) => c.studentId == studentId).toList();

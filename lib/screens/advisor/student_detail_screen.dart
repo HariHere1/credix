@@ -15,12 +15,10 @@ class StudentDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final points = getStudentPoints(student.id);
-    final history = getStudentSemesterPoints(student.id).entries.toList()
-      ..sort((a, b) => int.parse(a.key.split(' ').last).compareTo(int.parse(b.key.split(' ').last)));
     final gi = getGroupPoints(student.id, ActivityGroup.groupI);
     final gii = getGroupPoints(student.id, ActivityGroup.groupII);
     final giii = getGroupPoints(student.id, ActivityGroup.groupIII);
-    final progress = (points / 120).clamp(0.0, 1.0);
+    final progress = (points / kTotalPointsRequirement).clamp(0.0, 1.0);
 
     return Scaffold(
       appBar: AppBar(title: Text(student.name)),
@@ -35,46 +33,25 @@ class StudentDetailScreen extends StatelessWidget {
                 SizedBox(height: AppSpacing.xs),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text('$points', style: TextStyle(color: AppColors.textPrimary, fontSize: 28, fontWeight: FontWeight.w800)),
-                  Padding(padding: EdgeInsets.only(bottom: 4), child: Text(' / 120 points', style: TextStyle(color: AppColors.textSecondary, fontSize: 13))),
+                  Padding(padding: EdgeInsets.only(bottom: 4), child: Text(' / $kTotalPointsRequirement points', style: TextStyle(color: AppColors.textSecondary, fontSize: 13))),
                   Spacer(),
-                  Text(points >= 120 ? 'Requirement met' : '${120 - points} remaining', style: TextStyle(color: points >= 120 ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+                  Text(points >= 120 ? 'Requirement met' : '${120 - points} remaining', style: TextStyle(color: points >= 120 ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700)),
                 ]),
                 SizedBox(height: AppSpacing.sm),
                 ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: progress, minHeight: 7, color: AppColors.accentDark, backgroundColor: AppColors.surfaceVariant)),
                 SizedBox(height: AppSpacing.sm),
-                Text('Degree requirement across four years', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                Text('Degree requirement across four years', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
               ]),
             ),
           ),
           SizedBox(height: AppSpacing.lg),
-          SectionHeader(title: 'Points by category'),
+          SectionHeader(title: 'Points by group'),
           SizedBox(height: AppSpacing.sm),
-          GroupPointsCard(groupLabel: 'GROUP I', earned: gi, max: 40, color: AppColors.groupI),
+          GroupPointsCard(groupLabel: activityGroupLabel(ActivityGroup.groupI), earned: gi, max: kPointsPerGroupCap, color: AppColors.groupI),
           SizedBox(height: AppSpacing.sm),
-          GroupPointsCard(groupLabel: 'GROUP II', earned: gii, max: 40, color: AppColors.groupII),
+          GroupPointsCard(groupLabel: activityGroupLabel(ActivityGroup.groupII), earned: gii, max: kPointsPerGroupCap, color: AppColors.groupII),
           SizedBox(height: AppSpacing.sm),
-          GroupPointsCard(groupLabel: 'GROUP III', earned: giii, max: 40, color: AppColors.groupIII),
-          SizedBox(height: AppSpacing.lg),
-          SectionHeader(title: 'Semester point history'),
-          SizedBox(height: AppSpacing.xs),
-          Text('Awarded points only. Certificate files are not shown in this history.', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-          SizedBox(height: AppSpacing.sm),
-          if (history.isEmpty)
-            Card(child: Padding(padding: EdgeInsets.all(AppSpacing.md), child: Text('No points have been awarded yet.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13))))
-          else
-            Card(
-              child: Column(children: [
-                for (var i = 0; i < history.length; i++) ...[
-                  ListTile(
-                    dense: true,
-                    leading: CircleAvatar(radius: 15, backgroundColor: AppColors.accentSoft, child: Text(history[i].key.split(' ').last, style: TextStyle(color: AppColors.accentDark, fontSize: 10, fontWeight: FontWeight.w700))),
-                    title: Text(history[i].key, style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
-                    trailing: Text('+${history[i].value} pts', style: TextStyle(color: AppColors.autoApprovedFg, fontSize: 13, fontWeight: FontWeight.w700)),
-                  ),
-                  if (i < history.length - 1) Divider(height: 1, indent: 52),
-                ],
-              ]),
-            ),
+          GroupPointsCard(groupLabel: activityGroupLabel(ActivityGroup.groupIII), earned: giii, max: kPointsPerGroupCap, color: AppColors.groupIII),
         ],
       ),
     );

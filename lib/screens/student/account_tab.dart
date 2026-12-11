@@ -4,6 +4,7 @@ import '../../data/mock_data.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/section_header.dart';
 import '../auth/login_screen.dart';
 import '../../models/student.dart';
 
@@ -21,7 +22,9 @@ class StudentAccountTab extends StatelessWidget {
         .join();
 
     return Scaffold(
-      body: ListView(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.pagePadding,
           AppSpacing.sm,
@@ -36,24 +39,20 @@ class StudentAccountTab extends StatelessWidget {
           _institutionalRecords(context, student.rollNo, student.email, student.batch),
           SizedBox(height: AppSpacing.lg),
           Padding(
-            padding: EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('SESSION',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8)),
+            padding: EdgeInsets.only(bottom: 8),
+            child: SectionHeader(title: 'Session'),
           ),
           _sessionCard(context),
           SizedBox(height: AppSpacing.lg),
           Center(
-            child: Text('CREDIX Ã‚Â· v2.4.1',
+            child: Text('CREDIX • v2.4.1',
                 style: TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600)),
           ),
         ],
+        ),
       ),
     );
   }
@@ -62,12 +61,21 @@ class StudentAccountTab extends StatelessWidget {
       Container(
         padding: EdgeInsets.symmetric(horizontal: 18, vertical: 24),
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppColors.whiteBorder),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: AppColors.darkMode
+                ? [Color(0xFF204A38), Color(0xFF142B21)]
+                : [Color(0xFF176B4B), Color(0xFF104B37)],
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Color(0xFF6DC99A).withValues(alpha: 0.42)),
           boxShadow: [
             BoxShadow(
-                color: Color(0x090B1720), blurRadius: 18, offset: Offset(0, 8)),
+              color: AppColors.accent.withValues(alpha: 0.16),
+              blurRadius: 24,
+              offset: Offset(0, 10),
+            ),
           ],
         ),
         child: Column(children: [
@@ -77,13 +85,16 @@ class StudentAccountTab extends StatelessWidget {
               height: 96,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.accentSoft,
-                border: Border.all(color: AppColors.accent, width: 3),
+                color: Colors.white.withValues(alpha: 0.13),
+                border: Border.all(
+                  color: Color(0xFFB8E8C9).withValues(alpha: 0.75),
+                  width: 3,
+                ),
               ),
               child: Center(
                 child: Text(initials,
                     style: TextStyle(
-                        color: AppColors.autoApprovedFg,
+                        color: Colors.white,
                         fontSize: 30,
                         fontWeight: FontWeight.w800)),
               ),
@@ -95,12 +106,12 @@ class StudentAccountTab extends StatelessWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: AppColors.accent,
+              color: Color(0xFFF1C66D),
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.surface, width: 2),
                 ),
                 child: Icon(Icons.check_rounded,
-                    color: AppColors.onAccent, size: 17),
+                    color: Color(0xFF173B2C), size: 17),
               ),
             ),
           ]),
@@ -108,7 +119,7 @@ class StudentAccountTab extends StatelessWidget {
           Text(name,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: Colors.white,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4)),
@@ -116,19 +127,23 @@ class StudentAccountTab extends StatelessWidget {
           Text(department,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13)),
+                  color: Color(0xFFD5E9DE), fontSize: 13)),
           SizedBox(height: 14),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 13, vertical: 7),
             decoration: BoxDecoration(
-                color: AppColors.accentSoft,
+                color: Colors.white.withValues(alpha: 0.13),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.15),
+                ),
                 borderRadius: BorderRadius.circular(999)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.circle, color: AppColors.accent, size: 9),
+              Icon(Icons.verified_rounded,
+                  color: Color(0xFFF1C66D), size: 15),
               SizedBox(width: 7),
               Text('Academic Good Standing',
                   style: TextStyle(
-                      color: AppColors.autoApprovedFg,
+                      color: Colors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.w700)),
             ]),
@@ -152,21 +167,12 @@ class StudentAccountTab extends StatelessWidget {
       child: Column(children: [
         Row(children: [
           Expanded(
-            child: Text('INSTITUTIONAL RECORDS',
+            child: Text('Institutional records',
                 style: TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 11,
+                    fontSize: 12,
                     letterSpacing: 0.5,
                     fontWeight: FontWeight.w800)),
-          ),
-          IconButton(
-            tooltip: 'Copy institutional details',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Institutional details copied (Mock).')),
-            ),
-            visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.badge_outlined,
-                color: AppColors.textPrimary, size: 19),
           ),
         ]),
         _recordRow(
@@ -194,7 +200,7 @@ class StudentAccountTab extends StatelessWidget {
             child: Text('Verified',
                 style: TextStyle(
                     color: AppColors.autoApprovedFg,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700)),
           ),
         ),
@@ -239,7 +245,7 @@ class StudentAccountTab extends StatelessWidget {
                   Text(label,
                       style: TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600)),
                   Text(value,
                       maxLines: 1,
@@ -269,7 +275,7 @@ class StudentAccountTab extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600)),
             ),
           ]),
@@ -312,7 +318,7 @@ class StudentAccountTab extends StatelessWidget {
                             color: AppColors.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w700)),
-                    Text('Active Mobile Session Ã‚Â· iOS Client',
+                    Text('Active Mobile Session • iOS Client',
                         style: TextStyle(
                             color: AppColors.textSecondary, fontSize: 12)),
                   ]),
@@ -335,7 +341,7 @@ class StudentAccountTab extends StatelessWidget {
               ),
               icon: Icon(Icons.logout_rounded, size: 17),
               label: Expanded(
-                  child: Text('Log Out of Student Hub',
+                  child: Text('Logout',
                       style: TextStyle(fontWeight: FontWeight.w700))),
               iconAlignment: IconAlignment.start,
             ),

@@ -61,7 +61,7 @@ class CircularProgressGauge extends StatelessWidget {
                     'of target',
                     style: TextStyle(
                       color: secondaryTextColor ?? AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ],

@@ -4,12 +4,11 @@ import '../../data/mock_data.dart';
 import '../../models/student.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/screen_header.dart';
 import 'account_tab.dart';
 import 'certificates_tab.dart';
 import 'points_tab.dart';
 
-class StudentShell extends StatefulWidget {
+class StudentShell extends StatefulWidget { //Client part
   final Student student;
   const StudentShell({super.key, this.student = kMockStudent});
 
@@ -18,11 +17,10 @@ class StudentShell extends StatefulWidget {
 }
 
 class _StudentShellState extends State<StudentShell> {
-  int _selectedIndex = 0;
+  int _selectedIndex = 0; //0 - Certificates, 1 - Points, 2 - Account
 
   @override
   Widget build(BuildContext context) {
-    ScreenHeader.onProfileTap = () => setState(() => _selectedIndex = 2);
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,

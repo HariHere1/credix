@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../data/mock_data.dart';
-import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/section_header.dart';
@@ -15,21 +14,20 @@ class AdvisorAccountTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = kMockAdvisor;
-    final flagged = getFlaggedCertificates().length;
-    final reviewed = kMockCertificates
-        .where((c) => c.status == CertificateStatus.reviewed)
-        .length;
-    final students = kMockStudents.length;
-
     return Scaffold(
-      body: SingleChildScrollView(
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding,
             AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ScreenHeader(
-                title: 'Advisor', eyebrow: 'PROFILE & SETTINGS'),
+            ScreenHeader(title: 'Account', eyebrow: 'PROFILE & SETTINGS'),
+            Card(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: Column(children: [
             Row(
               children: [
                 CircleAvatar(
@@ -67,15 +65,12 @@ class AdvisorAccountTab extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Expanded(child: _stat(flagged, 'In queue')),
-                SizedBox(width: AppSpacing.cardGap),
-                Expanded(child: _stat(reviewed, 'Reviewed')),
-                SizedBox(width: AppSpacing.cardGap),
-                Expanded(child: _stat(students, 'Students')),
-              ],
+            Divider(color: AppColors.divider),
+            InfoRow(label: 'Students assigned', value: '${kMockStudents.length}'),
+            Divider(color: AppColors.divider),
+            InfoRow(label: 'Batch', value: '2021-2025'),
+                ]),
+              ),
             ),
             SizedBox(height: AppSpacing.xl),
             SectionHeader(title: 'Profile'),
@@ -102,48 +97,50 @@ class AdvisorAccountTab extends StatelessWidget {
                   Divider(color: AppColors.divider, height: 1),
                   _row(context, Icons.help_outline, 'Help'),
                   Divider(color: AppColors.divider, height: 1),
-                  _row(context, Icons.info_outline, 'App version 1.0.0'),
+                  ListTile(
+                    leading: Icon(Icons.info_outline, size: 20, color: AppColors.textSecondary),
+                    title: Text('App version 1.0.0', style: TextStyle(color: AppColors.textPrimary, fontSize: 14)),
+                  ),
                 ],
               ),
             ),
             SizedBox(height: AppSpacing.xl),
-            TextButton(
-              onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => LoginScreen()),
-                (route) => false,
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: () => _confirmLogout(context),
+                icon: Icon(Icons.logout_rounded),
+                label: Text('Logout'),
+                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: BorderSide(color: AppColors.statusFlaggedBorder)),
               ),
-              child: Text('Logout',
-                  style: TextStyle(
-                      color: AppColors.danger, fontWeight: FontWeight.w600)),
             ),
             SizedBox(height: AppSpacing.xl),
-            FaqSection(),
+            FaqSection(advisor: true),
           ],
+        ),
         ),
       ),
     );
   }
 
-  Widget _stat(int value, String label) {
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('$value',
-                style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w500)),
-            SizedBox(height: 2),
-            Text(label,
-                style: TextStyle(
-                    color: AppColors.textSecondary, fontSize: 12)),
-          ],
-        ),
+  Future<void> _confirmLogout(BuildContext context) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Log out?'),
+        content: Text('You will return to the sign-in screen.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text('Log out')),
+        ],
       ),
     );
+    if (shouldLogout == true && context.mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => LoginScreen()),
+        (route) => false,
+      );
+    }
   }
 
   Widget _row(BuildContext context, IconData icon, String label) {

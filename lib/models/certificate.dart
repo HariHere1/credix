@@ -42,6 +42,9 @@ class Certificate {
   final String? rejectReason;
   final int pointsAwarded;
   final int pointsIfTrusted;
+  final int reuploadAttempts;
+  final int confidencePercent;
+  final String? reasonType;
 
   const Certificate({
     required this.id,
@@ -57,6 +60,9 @@ class Certificate {
     this.rejectReason,
     required this.pointsAwarded,
     required this.pointsIfTrusted,
+    this.reuploadAttempts = 0,
+    this.confidencePercent = 90,
+    this.reasonType,
   });
 
   Certificate copyWith({
@@ -73,6 +79,9 @@ class Certificate {
     String? rejectReason,
     int? pointsAwarded,
     int? pointsIfTrusted,
+    int? reuploadAttempts,
+    int? confidencePercent,
+    String? reasonType,
   }) {
     return Certificate(
       id: id ?? this.id,
@@ -88,6 +97,9 @@ class Certificate {
       rejectReason: rejectReason ?? this.rejectReason,
       pointsAwarded: pointsAwarded ?? this.pointsAwarded,
       pointsIfTrusted: pointsIfTrusted ?? this.pointsIfTrusted,
+      reuploadAttempts: reuploadAttempts ?? this.reuploadAttempts,
+      confidencePercent: confidencePercent ?? this.confidencePercent,
+      reasonType: reasonType ?? this.reasonType,
     );
   }
 }

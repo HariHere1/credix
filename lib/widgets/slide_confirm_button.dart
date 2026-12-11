@@ -13,7 +13,7 @@ import '../theme/app_spacing.dart';
 /// Drag the thumb across the track: the fill trails behind it and the
 /// control snaps into [onConfirm] once the thumb crosses
 /// [confirmThreshold]. Pointer (touch and mouse) and keyboard
-/// (focus it, then use Ã¢â€ Â/Ã¢â€ â€™ to move the thumb, Enter to confirm) are
+    // Text and separators are stored as UTF-8.
 /// both supported.
 ///
 /// [onConfirm] may be async:
@@ -28,7 +28,7 @@ import '../theme/app_spacing.dart';
 /// flashes briefly; [resetAfter] governs how long it is shown before
 /// the control resets itself.
 class SlideConfirmButton extends StatefulWidget {
-  /// Deliberate-confirmation work. Throw to signal failure Ã¢â‚¬â€ the
+    // Text and separators are stored as UTF-8.
   /// control springs back to idle so the action can be retried.
   final Future<void> Function() onConfirm;
 
@@ -53,7 +53,7 @@ class SlideConfirmButton extends StatefulWidget {
   /// Track corner radius.
   final double borderRadius;
 
-  /// Thumb position (0Ã¢â‚¬â€œ1) at which the action confirms.
+    // Text and separators are stored as UTF-8.
   final double confirmThreshold;
 
   /// How long the confirmed state is shown before resetting to idle.
@@ -67,7 +67,7 @@ class SlideConfirmButton extends StatefulWidget {
     super.key,
     required this.onConfirm,
     this.label = 'Slide to confirm',
-    this.loadingLabel = 'WorkingÃ¢â‚¬Â¦',
+    this.loadingLabel = 'Working...',
     this.confirmedLabel = 'Confirmed',
     this.errorLabel = 'Try again',
     this.height = 56,
@@ -181,7 +181,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
       if (_position.value >= widget.confirmThreshold) {
         _confirm();
       } else {
-        // Not far enough Ã¢â‚¬â€ hint that more sliding is required.
+    // Text and separators are stored as UTF-8.
         _springBack(shake: true);
       }
       return KeyEventResult.handled;
@@ -215,7 +215,7 @@ class _SlideConfirmButtonState extends State<SlideConfirmButton>
       _resetTimer?.cancel();
       _resetTimer = Timer(widget.resetAfter, _reset);
     } catch (_) {
-      // The promise rejected Ã¢â‚¬â€ spring back to idle so it can be retried.
+    // Text and separators are stored as UTF-8.
       if (!mounted) return;
       setState(() => _phase = _SlidePhase.error);
       _position.stop();

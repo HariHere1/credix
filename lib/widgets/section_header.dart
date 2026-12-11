@@ -5,12 +5,14 @@ class SectionHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? trailing;
+  final Color? color;
 
   const SectionHeader({
     super.key,
     required this.title,
     this.subtitle,
     this.trailing,
+    this.color,
   });
 
   @override
@@ -20,16 +22,16 @@ class SectionHeader extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(width: 3, height: 16, color: AppColors.accent),
+            Container(width: 4, height: 20, color: color ?? AppColors.accent),
             SizedBox(width: 8),
             Expanded(
               child: Text(
-                title.toUpperCase(),
+                title,
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 12,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
+                  letterSpacing: 0,
                 ),
               ),
             ),
@@ -42,7 +44,7 @@ class SectionHeader extends StatelessWidget {
             padding: EdgeInsets.only(left: 11),
             child: Text(
               subtitle!,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
           ),
         ],

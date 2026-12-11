@@ -20,7 +20,7 @@ class ReviewScreen extends StatelessWidget {
 
   Future<void> _approve(BuildContext context) async {
     // Simulated automation round-trip. Replace with the real
-    // confirm call Ã¢â‚¬â€ throwing here springs the control back.
+    // Text and separators are stored as UTF-8.
     await Future.delayed(Duration(milliseconds: 900));
 
     kMockCertificates.removeWhere((c) => c.id == certificate.id);
@@ -115,7 +115,7 @@ class ReviewScreen extends StatelessWidget {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   color: AppColors.textDisabled,
-                                  fontSize: 11))),
+                                  fontSize: 12))),
                     ),
                   ],
                 ),
@@ -175,7 +175,7 @@ class ReviewScreen extends StatelessWidget {
             SizedBox(height: AppSpacing.sm),
             SlideConfirmButton(
               label: 'Slide to reject',
-              loadingLabel: 'Saving rejectionÃ¢â‚¬Â¦',
+              loadingLabel: 'Saving rejection...',
               confirmedLabel: 'Rejected',
               errorLabel: 'Rejection cancelled',
               fillColor: AppColors.error,
@@ -185,7 +185,7 @@ class ReviewScreen extends StatelessWidget {
             SizedBox(height: AppSpacing.sm),
             SlideConfirmButton(
               label: 'Slide to approve +${certificate.pointsIfTrusted} pts',
-              loadingLabel: 'Saving approvalÃ¢â‚¬Â¦',
+              loadingLabel: 'Saving approval...',
               confirmedLabel: 'Approved',
               onConfirm: () => _approve(context),
             ),
@@ -264,7 +264,7 @@ class _CorrectApproveDialogState extends State<_CorrectApproveDialog> {
             height: 48,
             thumbSize: 38,
             label: 'Slide to approve',
-            loadingLabel: 'SavingÃ¢â‚¬Â¦',
+            loadingLabel: 'Saving...',
             confirmedLabel: 'Approved',
             onConfirm: () async {
             final pts = int.tryParse(_pointsCtrl.text.trim()) ??
@@ -312,7 +312,7 @@ class _RejectDialogState extends State<_RejectDialog> {
               decoration: InputDecoration(
                   labelText: 'Rejection Reason',
                   hintText:
-                      'e.g. Incomplete details, invalid signature, unaccredited eventÃ¢â‚¬Â¦',
+                      'e.g. Incomplete details, invalid signature, unaccredited event...',
                   alignLabelWithHint: true)),
         ],
       ),

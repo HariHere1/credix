@@ -11,9 +11,6 @@ class ScreenHeader extends StatelessWidget {
 
   const ScreenHeader({super.key, required this.title, this.eyebrow = 'CREDIX'});
 
-  /// Set by the shell so the avatar opens the Account tab.
-  static VoidCallback? onProfileTap;
-
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -28,7 +25,7 @@ class ScreenHeader extends StatelessWidget {
               children: [
                 Text('CREDIX', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
                 SizedBox(height: 3),
-                Text(title, style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.1, fontWeight: FontWeight.w500)),
+                Text(title, style: TextStyle(color: AppColors.textPrimary, fontSize: 20, height: 1.1, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -45,23 +42,14 @@ class ScreenHeader extends StatelessWidget {
                 size: 21,
               ),
               padding: EdgeInsets.zero,
-              constraints: BoxConstraints(minWidth: 40, minHeight: 44),
+              constraints: BoxConstraints(minWidth: 48, minHeight: 48),
             ),
           ),
           IconButton(
             onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No new notifications (mock).'))),
             icon: Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 23),
             padding: EdgeInsets.zero,
-            constraints: BoxConstraints(minWidth: 44, minHeight: 44),
-          ),
-          InkWell(
-            onTap: () => ScreenHeader.onProfileTap?.call(),
-            customBorder: CircleBorder(),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.accentSoft,
-              child: Icon(Icons.person_rounded, size: 19, color: AppColors.accentDark),
-            ),
+            constraints: BoxConstraints(minWidth: 48, minHeight: 48),
           ),
         ],
       ),

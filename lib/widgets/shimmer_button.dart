@@ -109,7 +109,7 @@ class _BorderGlowPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
-        ..color = color.withOpacity(0.18),
+        ..color = color.withValues(alpha: 0.18),
     );
 
     final metric = path.computeMetrics().first;
@@ -124,7 +124,7 @@ class _BorderGlowPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
-      ..color = color.withOpacity(0.85);
+      ..color = color.withValues(alpha: 0.85);
 
     if (end <= total) {
       canvas.drawPath(metric.extractPath(start, end), glow());

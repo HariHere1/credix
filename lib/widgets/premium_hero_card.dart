@@ -31,12 +31,12 @@ class PremiumHeroCard extends StatelessWidget {
                 children: [
                   Text(
                     eyebrow,
-                    style: TextStyle(color: AppColors.accentLight, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: AppColors.accentLight, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(height: 6),
                   value,
                   SizedBox(height: 6),
-                  Text(subtitle, style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                  Text(subtitle, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 ],
               ),
             ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/screen_header.dart';
 import 'account_tab.dart';
 import 'export_tab.dart';
 import 'review_queue_tab.dart';
@@ -25,11 +24,9 @@ class _AdvisorShellState extends State<AdvisorShell> {
     final tabs = [
       ReviewQueueTab(onQueueChanged: _refreshQueue),
       StudentsTab(),
-      ExportTab(),
+      ExportTab(onOpenQueue: () => setState(() => _selectedIndex = 0)),
       AdvisorAccountTab(),
     ];
-
-    ScreenHeader.onProfileTap = () => setState(() => _selectedIndex = 3);
 
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: tabs),
@@ -63,7 +60,7 @@ class _AdvisorShellState extends State<AdvisorShell> {
               NavigationDestination(
                 icon: Icon(Icons.manage_accounts_outlined),
                 selectedIcon: Icon(Icons.manage_accounts_rounded),
-                label: 'Advisor',
+                label: 'Account',
               ),
             ],
           ),

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../../data/mock_data.dart';
+import '../../models/certificate.dart';
 import '../../models/student.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/section_header.dart';
 import 'student_detail_screen.dart';
 
 class StudentsTab extends StatefulWidget {
@@ -25,20 +28,34 @@ class _StudentsTabState extends State<StudentsTab> {
     super.dispose();
   }
 
+  bool _matchesFilter(Student student, [String? filter]) {
+    final points = getStudentPoints(student.id);
+    return switch (filter ?? _filter) {
+      'Not started' => points == 0,
+      'Eligible' => points >= kTotalPointsRequirement,
+      'In progress' => points > 0 && points < kTotalPointsRequirement,
+      _ => true,
+    };
+  }
+
+  int _countFor(String filter) => kMockStudents
+      .where((student) => _matchesFilter(student, filter))
+      .length;
+
   @override
   Widget build(BuildContext context) {
-    final total = kMockStudents.length;
-    final eligible = kMockStudents.where((s) => getStudentPoints(s.id) >= 120).length;
-    final q = _query.trim().toLowerCase();
-    final filtered = kMockStudents.where((s) {
-      final matchesQuery = q.isEmpty || s.name.toLowerCase().contains(q) || s.rollNo.toLowerCase().contains(q);
-      final points = getStudentPoints(s.id);
-      final matchesFilter = _filter == 'All' || (_filter == 'Eligible' ? points >= 120 : points < 120);
-      return matchesQuery && matchesFilter;
+    final query = _query.trim().toLowerCase();
+    final filtered = kMockStudents.where((student) {
+      final matchesQuery = query.isEmpty ||
+          student.name.toLowerCase().contains(query) ||
+          student.rollNo.toLowerCase().contains(query);
+      return matchesQuery && _matchesFilter(student);
     }).toList();
+    final filters = ['All', 'In progress', 'Eligible', 'Not started'];
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Padding(
@@ -52,11 +69,23 @@ class _StudentsTabState extends State<StudentsTab> {
                 onChanged: (value) => setState(() => _query = value),
                 decoration: InputDecoration(
                   hintText: 'Search name or roll number',
-                  prefixIcon: Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
-                  suffixIcon: _query.isEmpty ? null : IconButton(
-                    icon: Icon(Icons.close_rounded, size: 18),
-                    onPressed: () { _searchCtrl.clear(); setState(() => _query = ''); },
+                  filled: true,
+                  fillColor: AppColors.surface,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
+                  prefixIcon: Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
                 ),
               ),
             ),
@@ -66,16 +95,21 @@ class _StudentsTabState extends State<StudentsTab> {
                   : ListView(
                       padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, 0, AppSpacing.pagePadding, AppSpacing.lg),
                       children: [
-                        _requirementCard(total, eligible),
-                        SizedBox(height: AppSpacing.md),
-                        Row(
-                          children: [
-                            Expanded(child: Text('Student roster', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700))),
-                            Text('${filtered.length} students', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                          ],
-                        ),
+                        SectionHeader(title: 'Student roster', trailing: Text('${filtered.length} students', style: TextStyle(color: AppColors.textSecondary, fontSize: 13))),
                         SizedBox(height: AppSpacing.sm),
-                        _filters(),
+                        SizedBox(
+                          height: 48,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: EdgeInsets.only(right: AppSpacing.pagePadding),
+                            children: [
+                              for (var index = 0; index < filters.length; index++) ...[
+                                _filterChip(filters[index], _countFor(filters[index])),
+                                if (index != filters.length - 1) SizedBox(width: AppSpacing.sm),
+                              ],
+                            ],
+                          ),
+                        ),
                         SizedBox(height: AppSpacing.sm),
                         ...filtered.map(_studentCard),
                       ],
@@ -87,61 +121,28 @@ class _StudentsTabState extends State<StudentsTab> {
     );
   }
 
-  Widget _requirementCard(int total, int eligible) {
-    final progress = total == 0 ? 0.0 : eligible / total;
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(AppSpacing.md),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(Icons.school_outlined, color: AppColors.accentDark, size: 18),
-            SizedBox(width: AppSpacing.sm),
-            Expanded(child: Text('Degree requirement', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
-            Text('${(progress * 100).round()}% eligible', style: TextStyle(color: AppColors.autoApprovedFg, fontSize: 11, fontWeight: FontWeight.w700)),
-          ]),
-          SizedBox(height: AppSpacing.sm),
-          Text('$eligible of $total students have earned 120 points', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
-          SizedBox(height: AppSpacing.md),
-          ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: progress, minHeight: 7, color: AppColors.accentDark, backgroundColor: AppColors.surfaceVariant)),
-          SizedBox(height: AppSpacing.sm),
-          Text('120 points required for degree completion across four years', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-        ]),
-      ),
-    );
-  }
-
-  Widget _filters() => SizedBox(
-        height: 38,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          children: [
-            _filterChip('All'),
-            SizedBox(width: AppSpacing.sm),
-            _filterChip('In progress'),
-            SizedBox(width: AppSpacing.sm),
-            _filterChip('Eligible'),
-          ],
-        ),
-      );
-
-  Widget _filterChip(String label) {
+  Widget _filterChip(String label, int count) {
     final selected = _filter == label;
     return ChoiceChip(
-      label: Text(label), selected: selected,
+      label: Text('$label $count'),
+      selected: selected,
       onSelected: (_) => setState(() => _filter = label),
       showCheckmark: false,
       selectedColor: AppColors.accent,
       backgroundColor: AppColors.surfaceVariant,
-      labelStyle: TextStyle(color: selected ? AppColors.onAccent : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
-      side: BorderSide.none,
+      labelStyle: TextStyle(color: selected ? AppColors.chipSelectedText : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+      side: BorderSide(color: AppColors.border, width: 1),
     );
   }
 
   Widget _studentCard(Student student) {
     final points = getStudentPoints(student.id);
-    final remaining = (120 - points).clamp(0, 120);
-    final eligible = points >= 120;
-    final progress = (points / 120).clamp(0.0, 1.0);
+    final eligible = points >= kTotalPointsRequirement;
+    final notStarted = points == 0;
+    final remaining = (kTotalPointsRequirement - points).clamp(0, kTotalPointsRequirement);
+    final groupColors = [AppColors.groupI, AppColors.groupII, AppColors.groupIII];
+    final groups = ActivityGroup.values;
+
     return Padding(
       padding: EdgeInsets.only(bottom: AppSpacing.sm),
       child: Card(
@@ -155,27 +156,49 @@ class _StudentsTabState extends State<StudentsTab> {
                 CircleAvatar(radius: 20, backgroundColor: AppColors.accentSoft, child: Text(student.name.split(' ').map((part) => part.isEmpty ? '' : part[0]).take(2).join().toUpperCase(), style: TextStyle(color: AppColors.accentDark, fontSize: 12, fontWeight: FontWeight.w700))),
                 SizedBox(width: AppSpacing.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(student.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-                  Text(student.rollNo, style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                  Text(student.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(student.rollNo, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 ])),
+                SizedBox(width: AppSpacing.xs),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('$points / 120 pts', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
-                  Text(eligible ? 'Requirement met' : '$remaining remaining', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w600)),
+                  Text('$points / $kTotalPointsRequirement pts', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+                  Text(notStarted ? 'Not started' : eligible ? 'Requirement met' : '$remaining remaining', style: TextStyle(color: notStarted ? AppColors.textSecondary : eligible ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
                 ]),
+                SizedBox(width: AppSpacing.xs),
+                Icon(Icons.chevron_right_rounded, size: 24, color: AppColors.textSecondary),
               ]),
               SizedBox(height: AppSpacing.md),
-              ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: progress, minHeight: 5, color: eligible ? AppColors.autoApprovedFg : AppColors.accent, backgroundColor: AppColors.surfaceVariant)),
-              SizedBox(height: AppSpacing.sm),
-              Row(children: [
-                Icon(Icons.history_rounded, size: 14, color: AppColors.accentDark),
-                SizedBox(width: 5),
-                Expanded(child: Text('View points by semester', style: TextStyle(color: AppColors.accentDark, fontSize: 11, fontWeight: FontWeight.w600))),
-                Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textSecondary),
-              ]),
+              if (notStarted)
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
+                  decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(10)),
+                  child: Text('No group points recorded yet', style: TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+                )
+              else
+                Row(
+                  children: [
+                    for (var i = 0; i < groups.length; i++) ...[
+                      Expanded(child: _groupSegment(student.id, groups[i], groupColors[i])),
+                      if (i < groups.length - 1) SizedBox(width: AppSpacing.sm),
+                    ],
+                  ],
+                ),
             ]),
           ),
         ),
       ),
     );
+  }
+
+  Widget _groupSegment(String studentId, ActivityGroup group, Color color) {
+    final points = getGroupPoints(studentId, group);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(activityGroupLabel(group), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+      SizedBox(height: 5),
+      ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: points / kPointsPerGroupCap, minHeight: 6, color: color, backgroundColor: AppColors.surfaceVariant)),
+      SizedBox(height: 3),
+      Text('$points / $kPointsPerGroupCap', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
+    ]);
   }
 }

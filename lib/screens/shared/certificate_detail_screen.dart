@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
@@ -13,103 +15,142 @@ class CertificateDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ef = certificate.extractedFields;
-    final statusLabel = switch (certificate.status) {
-      CertificateStatus.pending => 'Pending',
-      CertificateStatus.autoApproved => 'Auto-Approved',
-      CertificateStatus.flagged => 'Flagged',
-      CertificateStatus.reviewed => 'Reviewed',
-      CertificateStatus.rejected => 'Rejected',
-    };
+    final fields = certificate.extractedFields;
+    final isRejected = certificate.status == CertificateStatus.rejected;
+    final isFlagged = certificate.status == CertificateStatus.flagged;
+    final reuploadAttempts = kMockCertificates
+        .firstWhere((item) => item.id == certificate.id, orElse: () => certificate)
+        .reuploadAttempts;
+    final actionLabel = isFlagged
+        ? 'Fix Activity Details'
+        : isRejected
+            ? 'Re-upload'
+            : 'Done';
+    final canReupload = !isRejected || reuploadAttempts < 3;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Certificate')),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(AppSpacing.pagePadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SectionHeader(title: 'Certificate'),
-            SizedBox(height: AppSpacing.sm),
+      appBar: AppBar(title: const Text('Certificate')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.pagePadding),
+        children: [
+          const SectionHeader(title: 'Status'),
+          const SizedBox(height: AppSpacing.sm),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusChip(status: certificate.status),
+                  if (certificate.flagReason != null &&
+                      certificate.flagReason!.trim().isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Flag reason', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text(certificate.flagReason!, style: TextStyle(color: AppColors.statusFlaggedFg, fontSize: 13)),
+                  ],
+                  if (certificate.rejectReason != null &&
+                      certificate.rejectReason!.trim().isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Rejection reason', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text(certificate.rejectReason!, style: TextStyle(color: AppColors.statusRejectedFg, fontSize: 13)),
+                  ],
+                  if (isRejected) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Attempt $reuploadAttempts of 3', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const SectionHeader(title: 'Certificate'),
+          const SizedBox(height: AppSpacing.sm),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                children: [
+                  _row('Title', certificate.title),
+                  _row('Activity type', certificate.activityType),
+                  _row('File name', certificate.fileName),
+                  _row('Upload date', certificate.uploadDate),
+                ].whereType<Widget>().toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const SectionHeader(title: 'Extracted details'),
+          const SizedBox(height: AppSpacing.sm),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                children: [
+                  _row('Detected type', fields.detectedType),
+                  _row('Issuer', fields.issuer),
+                  _row('Duration', fields.duration),
+                  _row('Grade', fields.grade),
+                  _row('Completion date', fields.completionDate),
+                ].whereType<Widget>().toList(),
+              ),
+            ),
+          ),
+          if (certificate.pointsAwarded > 0) ...[
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(title: 'Points'),
+            const SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  children: [
-                    InfoRow(label: 'Title', value: certificate.title),
-                    InfoRow(label: 'Activity type', value: certificate.activityType),
-                    InfoRow(label: 'File name', value: certificate.fileName),
-                    InfoRow(label: 'Upload date', value: certificate.uploadDate),
-                  ],
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Text(
+                  '+${certificate.pointsAwarded} points awarded',
+                  style: TextStyle(color: AppColors.accent, fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
-            SizedBox(height: AppSpacing.lg),
-            SectionHeader(title: 'Extracted details'),
-            SizedBox(height: AppSpacing.sm),
-            Card(
-              child: Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  children: [
-                    InfoRow(label: 'Detected type', value: ef.detectedType),
-                    InfoRow(label: 'Issuer', value: ef.issuer),
-                    InfoRow(label: 'Duration', value: ef.duration),
-                    InfoRow(label: 'Grade', value: ef.grade),
-                    InfoRow(label: 'Completion date', value: ef.completionDate),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(height: AppSpacing.lg),
-            SectionHeader(title: 'Status'),
-            SizedBox(height: AppSpacing.sm),
-            Card(
-              child: Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        StatusChip(status: certificate.status),
-                        SizedBox(width: AppSpacing.sm),
-                        Text(statusLabel, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                      ],
-                    ),
-                    if (certificate.flagReason != null) ...[
-                      SizedBox(height: AppSpacing.md),
-                      Text('Flag reason', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-                      SizedBox(height: 2),
-                      Text(certificate.flagReason!, style: TextStyle(color: AppColors.statusFlaggedFg, fontSize: 13)),
-                    ],
-                    if (certificate.rejectReason != null) ...[
-                      SizedBox(height: AppSpacing.md),
-                      Text('Reject reason', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-                      SizedBox(height: 2),
-                      Text(certificate.rejectReason!, style: TextStyle(color: AppColors.statusRejectedFg, fontSize: 13)),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            if (certificate.pointsAwarded > 0) ...[
-              SizedBox(height: AppSpacing.lg),
-              SectionHeader(title: 'Points'),
-              SizedBox(height: AppSpacing.sm),
-              Card(
-                child: Padding(
-                  padding: EdgeInsets.all(AppSpacing.md),
-                  child: Text(
-                    '+${certificate.pointsAwarded} points awarded',
-                    style: TextStyle(color: AppColors.accent, fontSize: 16, fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ],
           ],
-        ),
+          const SizedBox(height: AppSpacing.lg),
+          SizedBox(
+            height: 48,
+            child: FilledButton(
+              onPressed: canReupload
+                  ? () {
+                      if (isFlagged) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Update the activity details before resubmitting.')),
+                        );
+                      } else if (isRejected) {
+                        final index = kMockCertificates.indexWhere(
+                          (item) => item.id == certificate.id,
+                        );
+                        if (index >= 0) {
+                          kMockCertificates[index] = certificate.copyWith(
+                            reuploadAttempts: kMockCertificates[index].reuploadAttempts + 1,
+                          );
+                        }
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Certificate re-uploaded for review.')),
+                        );
+                        Navigator.of(context).maybePop();
+                      } else {
+                        Navigator.of(context).maybePop();
+                      }
+                    }
+                  : null,
+              child: Text(actionLabel),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Widget? _row(String label, String value) {
+    if (value.trim().isEmpty || value.trim().toUpperCase() == 'N/A') {
+      return null;
+    }
+    return InfoRow(label: label, value: value);
   }
 }

@@ -18,7 +18,8 @@ class GroupPointsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pct = (earned / max).clamp(0.0, 1.0);
+    final cappedEarned = earned.clamp(0, max);
+    final pct = (cappedEarned / max).clamp(0.0, 1.0);
     return Card(
       child: Padding(
         padding: EdgeInsets.all(AppSpacing.md),
@@ -33,8 +34,8 @@ class GroupPointsCard extends StatelessWidget {
                   style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.5),
                 ),
                 Text(
-                  '$earned / $max',
-                  style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
+                  '$cappedEarned / $max',
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
                 ),
               ],
             ),

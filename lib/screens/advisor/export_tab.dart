@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+
 import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/section_header.dart';
 
 class ExportTab extends StatefulWidget {
-  const ExportTab({super.key});
+  final VoidCallback onOpenQueue;
+
+  const ExportTab({super.key, required this.onOpenQueue});
 
   @override
   State<ExportTab> createState() => _ExportTabState();
@@ -14,100 +18,139 @@ class ExportTab extends StatefulWidget {
 
 class _ExportTabState extends State<ExportTab> {
   bool _syncing = false;
-  bool _synced = false;
+  DateTime? _lastSyncedAt;
 
-  int get _eligible => kMockStudents.where((s) => getStudentPoints(s.id) >= 120).length;
-  int get _totalPoints => kMockStudents.fold(0, (sum, s) => sum + getStudentPoints(s.id));
-  int get _pending => kMockCertificates.where((c) => c.status == CertificateStatus.pending || c.status == CertificateStatus.flagged).length;
+  int get _eligible => kMockStudents.where((student) => getStudentPoints(student.id) >= kTotalPointsRequirement).length;
+  int get _totalPoints => kMockStudents.fold(0, (sum, student) => sum + getStudentPoints(student.id));
+  int get _pending => kMockCertificates.where((certificate) => certificate.status == CertificateStatus.pending || certificate.status == CertificateStatus.flagged).length;
   double get _average => kMockStudents.isEmpty ? 0 : _totalPoints / kMockStudents.length;
 
   void _exportRoster() {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Batch roster export prepared (demo).')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Batch roster export prepared (demo).')));
   }
 
   Future<void> _syncPortal() async {
-    setState(() { _syncing = true; _synced = false; });
-    await Future.delayed(Duration(milliseconds: 1200));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm points sync'),
+        content: Text('Sync ${kMockStudents.length} students, $_totalPoints points? $_pending items still in review.\n\nItems still in review will not be included.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Sync points')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _syncing = true);
+    await Future.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    setState(() { _syncing = false; _synced = true; });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Points synchronized to the academic portal (demo).')));
+    setState(() {
+      _syncing = false;
+      _lastSyncedAt = DateTime.now();
+    });
+  }
+
+  String _formatSyncTime(DateTime value) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final hour = value.hour % 12 == 0 ? 12 : value.hour % 12;
+    final minute = value.minute.toString().padLeft(2, '0');
+    final suffix = value.hour >= 12 ? 'PM' : 'AM';
+    return 'Last synced ${value.day} ${months[value.month - 1]}, $hour:$minute $suffix';
   }
 
   @override
   Widget build(BuildContext context) {
     final total = kMockStudents.length;
-    final eligibleRatio = total == 0 ? 0.0 : _eligible / total;
-    final groupTotals = [
+    final groupAverages = [
       for (final group in ActivityGroup.values)
-        kMockStudents.fold(0, (sum, student) => sum + getGroupPoints(student.id, group)),
+        kMockStudents.isEmpty
+            ? 0.0
+            : kMockStudents.fold<int>(0, (sum, student) => sum + getGroupPoints(student.id, group)) / kMockStudents.length,
     ];
-    final groupLabels = ['Group I Ã‚Â· NSS, arts & sports', 'Group II Ã‚Â· Workshops, internships & conferences', 'Group III Ã‚Â· Research & innovation'];
     final groupColors = [AppColors.groupI, AppColors.groupII, AppColors.groupIII];
-    final attention = kMockStudents.where((s) => getStudentPoints(s.id) == 0).toList();
+    final attention = kMockStudents.where((student) => getStudentPoints(student.id) == 0).toList();
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
           padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
           children: [
-            ScreenHeader(title: 'Advisor portal', eyebrow: 'BATCH 2021Ã¢â‚¬â€œ25 Ã‚Â· CSE'),
+            ScreenHeader(title: 'Advisor portal', eyebrow: 'BATCH 2021-2025 / CSE'),
+            SizedBox(height: AppSpacing.xs),
+            Text('120 points required over 4 years', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             SizedBox(height: AppSpacing.sm),
             Row(children: [
-              Expanded(child: _MetricCard(label: 'Points awarded', value: '$_totalPoints', icon: Icons.stars_rounded, tint: AppColors.accentDark, caption: 'Across this roster')),
+              Expanded(child: _MetricCard(label: 'Points awarded', value: '$_totalPoints', icon: Icons.stars_rounded, tint: AppColors.buttonPrimaryStrong, caption: 'Across this roster')),
               SizedBox(width: AppSpacing.sm),
-              Expanded(child: _MetricCard(label: 'Class average', value: _average.toStringAsFixed(1), icon: Icons.insights_rounded, tint: AppColors.info, caption: 'Points per student')),
+              Expanded(child: _MetricCard(label: 'Class average', value: _average.toStringAsFixed(1), icon: Icons.insights_rounded, tint: AppColors.buttonPrimaryStrong, caption: 'Points per student')),
             ]),
             SizedBox(height: AppSpacing.sm),
             Row(children: [
-              Expanded(child: _MetricCard(label: 'In review', value: '$_pending', icon: Icons.pending_actions_rounded, tint: AppColors.warning, caption: 'Pending or flagged')),
+              Expanded(child: _MetricCard(label: 'In review', value: '$_pending', icon: Icons.pending_actions_rounded, tint: AppColors.buttonPrimaryStrong, caption: 'Pending or flagged', onTap: widget.onOpenQueue)),
               SizedBox(width: AppSpacing.sm),
-              Expanded(child: _MetricCard(label: 'Requirement met', value: '$_eligible / $total', icon: Icons.verified_rounded, tint: AppColors.autoApprovedFg, caption: '120 points earned')),
+              Expanded(child: _MetricCard(label: 'Requirement met', value: '$_eligible / $total', icon: Icons.verified_rounded, tint: AppColors.buttonPrimaryStrong, caption: 'Required: 120 pts')),
             ]),
-            SizedBox(height: AppSpacing.md),
-            Card(child: Padding(padding: EdgeInsets.all(AppSpacing.md), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Icon(Icons.school_outlined, color: AppColors.accentDark, size: 18), SizedBox(width: AppSpacing.sm), Expanded(child: Text('Degree requirement progress', style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700))), Text('${(eligibleRatio * 100).round()}%', style: TextStyle(color: AppColors.autoApprovedFg, fontSize: 14, fontWeight: FontWeight.w800))]),
-              SizedBox(height: AppSpacing.sm),
-              Text('$_eligible of $total students have earned 120 points', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-              SizedBox(height: AppSpacing.md),
-              ClipRRect(borderRadius: BorderRadius.circular(7), child: LinearProgressIndicator(value: eligibleRatio, minHeight: 8, color: AppColors.accentDark, backgroundColor: AppColors.surfaceVariant)),
-              SizedBox(height: AppSpacing.sm),
-              Text('120 points across four years Ã‚Â· no semester pace implied', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-            ]))),
             SizedBox(height: AppSpacing.lg),
-            Text('Points by category', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
+            SectionHeader(title: 'Attention required', trailing: Text('${attention.length}', style: TextStyle(color: AppColors.textSecondary, fontSize: 13))),
             SizedBox(height: AppSpacing.xs),
-            Text('Awarded points across the selected roster', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-            SizedBox(height: AppSpacing.sm),
-            Card(child: Padding(padding: EdgeInsets.all(AppSpacing.md), child: Column(children: [
-              for (var i = 0; i < groupTotals.length; i++) ...[
-                _GroupProgress(label: groupLabels[i], points: groupTotals[i], color: groupColors[i], max: total * 40),
-                if (i < groupTotals.length - 1) SizedBox(height: AppSpacing.md),
-              ],
-            ]))),
-            SizedBox(height: AppSpacing.lg),
-            Row(children: [Expanded(child: Text('Attention required', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700))), Text('${attention.length}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12))]),
-            SizedBox(height: AppSpacing.xs),
-            Text('Students with no awarded points recorded yet', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+            Text('Students with no awarded points recorded yet', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             SizedBox(height: AppSpacing.sm),
             if (attention.isEmpty)
-              Card(child: Padding(padding: EdgeInsets.all(AppSpacing.md), child: Row(children: [Icon(Icons.check_circle_outline_rounded, color: AppColors.autoApprovedFg, size: 18), SizedBox(width: AppSpacing.sm), Text('Everyone has at least some points recorded.', style: TextStyle(color: AppColors.textSecondary, fontSize: 12))])))
+              Card(child: Padding(padding: EdgeInsets.all(AppSpacing.md), child: Row(children: [Icon(Icons.check_circle_outline_rounded, color: AppColors.autoApprovedFg, size: 18), SizedBox(width: AppSpacing.sm), Expanded(child: Text('Everyone has at least some points recorded.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)))])))
             else
               Card(child: Column(children: [
-                for (var i = 0; i < attention.length; i++) ...[
-                  ListTile(dense: true, leading: CircleAvatar(radius: 16, backgroundColor: AppColors.surfaceVariant, child: Text(attention[i].name.split(' ').map((p) => p.isEmpty ? '' : p[0]).take(2).join().toUpperCase(), style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w700))), title: Text(attention[i].name, style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600)), subtitle: Text(attention[i].rollNo, style: TextStyle(color: AppColors.textSecondary, fontSize: 10)), trailing: Text('0 pts', style: TextStyle(color: AppColors.warning, fontSize: 11, fontWeight: FontWeight.w700))),
-                  if (i < attention.length - 1) Divider(height: 1, indent: 54),
+                for (var index = 0; index < attention.length; index++) ...[
+                  ListTile(
+                    leading: CircleAvatar(radius: 18, backgroundColor: AppColors.surfaceVariant, child: Text(attention[index].name.split(' ').map((part) => part.isEmpty ? '' : part[0]).take(2).join().toUpperCase(), style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700))),
+                    title: Text(attention[index].name, style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+                    subtitle: Text(attention[index].rollNo, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    trailing: Text('0 pts', style: TextStyle(color: AppColors.warning, fontSize: 13, fontWeight: FontWeight.w700)),
+                  ),
+                  if (index < attention.length - 1) Divider(height: 1, indent: 54),
                 ],
               ])),
             SizedBox(height: AppSpacing.lg),
-            Text('Batch actions', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
+            SectionHeader(title: 'Average points by group'),
+            SizedBox(height: AppSpacing.xs),
+            Text('Average awarded points per student, capped at 40 in each group', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             SizedBox(height: AppSpacing.sm),
-            OutlinedButton.icon(onPressed: _exportRoster, icon: Icon(Icons.download_rounded, size: 18), label: Text('Export batch roster')),
+            Card(child: Padding(padding: EdgeInsets.all(AppSpacing.md), child: Column(children: [
+              for (var index = 0; index < groupAverages.length; index++) ...[
+                _GroupProgress(label: kActivityGroupNames[index], points: groupAverages[index], color: groupColors[index], max: kPointsPerGroupCap),
+                if (index < groupAverages.length - 1) SizedBox(height: AppSpacing.md),
+              ],
+            ]))),
+            SizedBox(height: AppSpacing.lg),
+            SectionHeader(title: 'Batch actions'),
             SizedBox(height: AppSpacing.sm),
-            SizedBox(height: 48, child: ElevatedButton.icon(
-              onPressed: _syncing ? null : _syncPortal,
-              icon: Icon(_syncing ? Icons.sync_rounded : _synced ? Icons.check_circle_outline_rounded : Icons.cloud_upload_outlined, size: 18),
-              label: Text(_syncing ? 'Syncing pointsÃ¢â‚¬Â¦' : _synced ? 'Synced to academic portal' : 'Sync points to academic portal'),
-            )),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: _exportRoster,
+                icon: Icon(Icons.download_rounded, size: 18),
+                label: Text('Export batch roster'),
+              ),
+            ),
+            SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton.icon(
+                onPressed: _syncing ? null : _syncPortal,
+                icon: Icon(_syncing ? Icons.sync_rounded : _lastSyncedAt != null ? Icons.check_circle_outline_rounded : Icons.cloud_upload_outlined, size: 18),
+                label: Text(_syncing ? 'Syncing points...' : 'Sync points to academic portal'),
+              ),
+            ),
+            if (_pending > 0) ...[
+              SizedBox(height: AppSpacing.sm),
+              Text('$_pending items are still pending or flagged. Review them before syncing.', style: TextStyle(color: AppColors.statusPendingFg, fontSize: 13)),
+            ],
+            if (_lastSyncedAt != null) ...[
+              SizedBox(height: AppSpacing.sm),
+              Text(_formatSyncTime(_lastSyncedAt!), textAlign: TextAlign.center, style: TextStyle(color: AppColors.autoApprovedFg, fontSize: 13, fontWeight: FontWeight.w600)),
+            ],
           ],
         ),
       ),
@@ -121,31 +164,46 @@ class _MetricCard extends StatelessWidget {
   final String caption;
   final IconData icon;
   final Color tint;
-  const _MetricCard({required this.label, required this.value, required this.icon, required this.tint, required this.caption});
+  final VoidCallback? onTap;
+
+  const _MetricCard({required this.label, required this.value, required this.icon, required this.tint, required this.caption, this.onTap});
 
   @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: EdgeInsets.all(AppSpacing.md), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: tint, size: 18),
-        SizedBox(height: AppSpacing.sm),
-        Text(value, style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
-        Text(label, style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w700)),
-        SizedBox(height: 2),
-        Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 9)),
-      ])));
+  Widget build(BuildContext context) => Card(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          child: Padding(
+            padding: EdgeInsets.all(AppSpacing.md),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(icon, color: tint, size: 18),
+              SizedBox(height: AppSpacing.sm),
+              Text(value, style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
+              Text(label, style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+              SizedBox(height: 2),
+              Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _GroupProgress extends StatelessWidget {
   final String label;
-  final int points;
+  final double points;
   final int max;
   final Color color;
+
   const _GroupProgress({required this.label, required this.points, required this.max, required this.color});
 
   @override
   Widget build(BuildContext context) {
     final progress = max == 0 ? 0.0 : (points / max).clamp(0.0, 1.0);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Expanded(child: Text(label, style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w600))), Text('$points pts', style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w700))]),
+      Row(children: [
+        Expanded(child: Text(label, style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600))),
+        Text('${points.toStringAsFixed(1)} / $max', style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+      ]),
       SizedBox(height: AppSpacing.xs),
       ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: progress, minHeight: 6, color: color, backgroundColor: AppColors.surfaceVariant)),
     ]);

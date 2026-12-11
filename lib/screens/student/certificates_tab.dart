@@ -5,6 +5,7 @@ import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
 import '../shared/certificate_detail_screen.dart';
 import 'upload_screen.dart';
@@ -20,7 +21,6 @@ class CertificatesTab extends StatefulWidget {
 
 class _CertificatesTabState extends State<CertificatesTab> {
   String _filter = 'All';
-
   List<Certificate> get _certificates =>
       getStudentCertificates(widget.student.id);
 
@@ -49,14 +49,16 @@ class _CertificatesTabState extends State<CertificatesTab> {
     };
 
     return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.pagePadding,
-          AppSpacing.sm,
-          AppSpacing.pagePadding,
-          88,
-        ),
-        children: [
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.pagePadding,
+                AppSpacing.sm,
+                AppSpacing.pagePadding,
+                96,
+              ),
+              children: [
                 ScreenHeader(title: 'Certificates'),
                 if (attention.isNotEmpty) ...[
                   _attentionBanner(attention.length),
@@ -64,6 +66,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                 ],
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.only(right: AppSpacing.pagePadding),
                   child: Row(
                     children: [
                       _filterChip('All', certificates.length),
@@ -79,7 +82,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                 SizedBox(height: AppSpacing.sm),
                 if (_filter == 'All') ...[
                   _section('Needs attention', attention, AppColors.danger),
-                  _section('In progress', pending, AppColors.textSecondary),
+                  _section('In progress', pending, AppColors.warning),
                   _section('Approved', approved, AppColors.accent),
                 ] else if (visible.isEmpty)
                   Padding(
@@ -95,18 +98,13 @@ class _CertificatesTabState extends State<CertificatesTab> {
                   _section(_filter, visible, AppColors.accent),
                 SizedBox(height: AppSpacing.sm),
                 _guidelinesCard(),
-        ],
+              ],
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openUpload,
-        icon: Icon(Icons.add, color: AppColors.onAccent, size: 20),
-        label: Text(
-          'Upload Certificate',
-          style: TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w700),
-        ),
-        backgroundColor: AppColors.accent,
-        elevation: 5,
-        shape: StadiumBorder(),
+        icon: Icon(Icons.add),
+        label: Text('Upload Certificate'),
       ),
     );
   }
@@ -162,7 +160,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
             Text(label,
                 style: TextStyle(
                     color: selected
-                        ? AppColors.onAccent
+                        ? AppColors.chipSelectedText
                         : AppColors.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700)),
@@ -180,9 +178,9 @@ class _CertificatesTabState extends State<CertificatesTab> {
               child: Text('$count',
                   style: TextStyle(
                       color: selected
-                          ? AppColors.onAccent
+                          ? AppColors.chipSelectedText
                           : AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700)),
             ),
           ]),
@@ -198,31 +196,14 @@ class _CertificatesTabState extends State<CertificatesTab> {
       children: [
         Padding(
           padding: EdgeInsets.only(top: 8, bottom: 8),
-          child: Row(
-            children: [
-              Container(
-                width: 5,
-                height: 18,
-                decoration: BoxDecoration(
-                    color: marker, borderRadius: BorderRadius.circular(99)),
-              ),
-              SizedBox(width: 8),
-              Text(title,
-                  style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700)),
-              SizedBox(width: 7),
-              CircleAvatar(
-                radius: 10,
-                backgroundColor: AppColors.surfaceVariant,
-                child: Text('${certificates.length}',
-                    style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700)),
-              ),
-            ],
+          child: SectionHeader(
+            title: title,
+            color: marker,
+            trailing: CircleAvatar(
+              radius: 12,
+              backgroundColor: marker.withValues(alpha: 0.13),
+              child: Text('${certificates.length}', style: TextStyle(color: marker, fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
           ),
         ),
         ...certificates.map(_certificateCard),
@@ -233,30 +214,44 @@ class _CertificatesTabState extends State<CertificatesTab> {
   Widget _certificateCard(Certificate certificate) {
     final attention = _needsAttention(certificate);
     final pending = _isPending(certificate);
+    final groupColor = switch (certificate.group) {
+      ActivityGroup.groupI => AppColors.groupI,
+      ActivityGroup.groupII => AppColors.groupII,
+      ActivityGroup.groupIII => AppColors.groupIII,
+    };
     final statusColor = attention
         ? AppColors.danger
         : pending
-            ? AppColors.textSecondary
-            : AppColors.autoApprovedFg;
+            ? AppColors.warning
+            : groupColor;
+    final cardColor = attention
+        ? AppColors.surface
+        : Color.lerp(AppColors.surfaceElevated, statusColor, 0.055)!;
     return Padding(
       padding: EdgeInsets.only(bottom: 10),
       child: Card(
-        color: attention
-            ? AppColors.dangerSoft
-            : AppColors.surfaceElevated.withValues(alpha: 0.9),
+        clipBehavior: Clip.antiAlias,
+        color: cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
             color: attention
-                ? AppColors.danger.withValues(alpha: 0.18)
-                : AppColors.whiteBorder,
+                ? AppColors.border
+                : statusColor.withValues(alpha: 0.22),
           ),
         ),
-        child: InkWell(
+        child: Stack(
+          children: [
+            InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: () => _openDetail(certificate),
           child: Padding(
-            padding: EdgeInsets.all(14),
+            padding: EdgeInsets.only(
+              left: attention ? 18 : 14,
+              top: 14,
+              right: 14,
+              bottom: 14,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -268,10 +263,8 @@ class _CertificatesTabState extends State<CertificatesTab> {
                       height: 42,
                       decoration: BoxDecoration(
                         color: attention
-                            ? AppColors.dangerSoft
-                            : pending
                             ? AppColors.surfaceVariant
-                                : AppColors.accentSoft,
+                            : statusColor.withValues(alpha: 0.13),
                         borderRadius: BorderRadius.circular(13),
                       ),
                       child: Icon(
@@ -298,7 +291,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                                   fontWeight: FontWeight.w700)),
                           SizedBox(height: 3),
                           Text(
-                            '${certificate.activityType} ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· ${_formatDate(certificate.uploadDate)}',
+                            '${certificate.activityType} \u2022 ${_formatDate(certificate.uploadDate)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -308,68 +301,35 @@ class _CertificatesTabState extends State<CertificatesTab> {
                       ),
                     ),
                     SizedBox(width: 6),
-                    StatusChip(status: certificate.status, fontSize: 11),
+                    StatusChip(status: certificate.status, fontSize: 12),
                   ],
                 ),
                 if (attention) ...[
                   SizedBox(height: 12),
-                  Container(
-                    padding: EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.dangerSoft,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                          color: AppColors.danger.withValues(alpha: 0.2)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(children: [
-                          Icon(Icons.error_outline_rounded,
-                              color: AppColors.danger, size: 17),
-                          SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              certificate.flagReason ??
-                                  certificate.rejectReason ??
-                                  'Details need review',
-                              style: TextStyle(
-                                  color: AppColors.danger,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700),
-                            ),
-                          ),
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(color: AppColors.statusFlaggedLightSurface, borderRadius: BorderRadius.circular(8)),
+                        child: Row(children: [
+                          Icon(Icons.error_outline_rounded, color: AppColors.statusFlaggedFg, size: 17),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(certificate.flagReason ?? certificate.rejectReason ?? 'Details need review', style: TextStyle(color: AppColors.statusFlaggedFg, fontSize: 13, fontWeight: FontWeight.w600))),
                         ]),
-                        SizedBox(height: 4),
-                        SizedBox(height: 10),
-                        ElevatedButton(
-                          onPressed: () => _openDetail(certificate),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.accent,
-                            foregroundColor: AppColors.onAccent,
-                            minimumSize: Size.fromHeight(38),
-                            shape: StadiumBorder(),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('Fix Activity Details',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700)),
-                              SizedBox(width: 8),
-                              CircleAvatar(
-                                radius: 10,
-                                backgroundColor: AppColors.accent,
-                                child: Icon(Icons.arrow_forward_rounded,
-                                    color: AppColors.onAccent, size: 14),
-                              ),
-                            ],
-                          ),
-                        ),
+                      ),
+                      if (certificate.status == CertificateStatus.rejected) ...[
+                        const SizedBox(height: 8),
+                        Text('Attempt ${certificate.reuploadAttempts} of 3', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
                       ],
-                    ),
-                  ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          onPressed: certificate.status == CertificateStatus.rejected && certificate.reuploadAttempts >= 3 ? null : () => _openDetail(certificate),
+                          icon: Icon(certificate.status == CertificateStatus.rejected ? Icons.refresh_rounded : Icons.edit_outlined),
+                          label: Text(certificate.status == CertificateStatus.rejected ? 'Re-upload' : 'Fix Activity Details'),
+                        ),
+                      ),
+                    ]),
                 ] else if (pending) ...[
                   SizedBox(height: 12),
                   Container(
@@ -384,11 +344,11 @@ class _CertificatesTabState extends State<CertificatesTab> {
                       SizedBox(width: 7),
                       Expanded(
                         child: Text(
-                          'In advisor review queue ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· Turnaround usually 3ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“5 days',
+                          'In advisor review queue \u2022 Turnaround usually 3-5 days',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              color: AppColors.textSecondary, fontSize: 11),
+                              color: AppColors.textSecondary, fontSize: 12),
                         ),
                       ),
                     ]),
@@ -418,6 +378,21 @@ class _CertificatesTabState extends State<CertificatesTab> {
               ],
             ),
           ),
+            ),
+            if (attention)
+              Positioned(
+                left: 2,
+                top: 8,
+                bottom: 8,
+                child: Container(
+                  width: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.statusFlaggedFg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -426,9 +401,14 @@ class _CertificatesTabState extends State<CertificatesTab> {
   Widget _guidelinesCard() => Container(
         padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.surfaceVariant,
+          gradient: LinearGradient(
+            colors: [
+              Color.lerp(AppColors.surfaceVariant, AppColors.groupII, 0.12)!,
+              AppColors.surfaceVariant,
+            ],
+          ),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: AppColors.groupII.withValues(alpha: 0.2)),
         ),
         child: Row(
           children: [
@@ -436,12 +416,12 @@ class _CertificatesTabState extends State<CertificatesTab> {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: AppColors.accentSoft,
+                color: AppColors.groupII.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 Icons.menu_book_rounded,
-                color: AppColors.accentDark,
+                color: AppColors.groupII,
               ),
             ),
             SizedBox(width: 10),
@@ -462,7 +442,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                     'Point rules and requirements',
                     style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ],

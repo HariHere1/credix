@@ -5,9 +5,11 @@ import 'section_header.dart';
 
 /// A compact "Frequently asked" accordion section for dashboards.
 class FaqSection extends StatelessWidget {
-  const FaqSection({super.key});
+  final bool advisor;
 
-  static const _items = [
+  const FaqSection({super.key, this.advisor = false});
+
+  static const _studentItems = [
     (
       'How do I upload a certificate?',
       'Open the Certificates tab, tap Upload, choose a PDF/JPG/PNG file, pick the activity type, and submit. It goes to pending review.',
@@ -26,14 +28,37 @@ class FaqSection extends StatelessWidget {
     ),
   ];
 
+  static const _advisorItems = [
+    (
+      'How does auto-approval work?',
+      'Certificates that pass the configured confidence checks can be approved automatically. Lower-confidence items remain in the review queue.',
+    ),
+    (
+      'Why was a certificate flagged?',
+      'A certificate can be flagged for a duplicate, possible tampering, or a mismatch between the student and document details.',
+    ),
+    (
+      'How do I sync points?',
+      'Open Analytics, review pending and flagged items, then confirm the student and point totals in the sync dialog.',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final items = advisor ? _advisorItems : _studentItems;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: "FAQ's"),
+        SectionHeader(title: 'FAQs'),
         SizedBox(height: AppSpacing.md),
-        for (final item in _items) FaqTile(question: item.$1, answer: item.$2),
+        Card(
+          child: Column(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                FaqTile(question: items[i].$1, answer: items[i].$2, showDivider: i < items.length - 1),
+            ],
+          ),
+        ),
       ],
     );
   }

@@ -17,7 +17,11 @@ class StatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(AppSpacing.chipRadius),
-        border: Border.all(color: fg.withOpacity(0.25), width: 1),
+        border: Border.all(color: switch (status) {
+          CertificateStatus.pending => AppColors.statusPendingBorder,
+          CertificateStatus.flagged || CertificateStatus.rejected => AppColors.statusFlaggedBorder,
+          CertificateStatus.autoApproved || CertificateStatus.reviewed => AppColors.statusApprovedBorder,
+        }, width: 1),
       ),
       child: Text(
         label,

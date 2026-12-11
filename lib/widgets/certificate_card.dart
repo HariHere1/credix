@@ -48,7 +48,7 @@ class CertificateCard extends StatelessWidget {
                             studentName!,
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -83,7 +83,7 @@ class CertificateCard extends StatelessWidget {
                   ),
                   Text(
                     _fmtDate(certificate.uploadDate),
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                   ),
                 ],
               ),
@@ -106,7 +106,7 @@ class CertificateCard extends StatelessWidget {
                     certificate.flagReason!,
                     style: TextStyle(
                       color: AppColors.statusFlaggedFg,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

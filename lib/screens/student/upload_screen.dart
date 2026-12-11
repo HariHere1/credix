@@ -40,7 +40,7 @@ class _UploadScreenState extends State<UploadScreen> {
   }
 
   Future<void> _submit() async {
-    // Validation failures reject the confirm Ã¢â‚¬â€ the control
+    // Text and separators are stored as UTF-8.
     // springs back so the student can retry.
     if (_selectedFileName == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -75,11 +75,11 @@ class _UploadScreenState extends State<UploadScreen> {
       status: CertificateStatus.pending,
       fileName: _selectedFileName!,
       extractedFields: ExtractedFields(
-        detectedType: 'DetectingÃ¢â‚¬Â¦',
-        issuer: 'DetectingÃ¢â‚¬Â¦',
-        duration: 'DetectingÃ¢â‚¬Â¦',
-        grade: 'DetectingÃ¢â‚¬Â¦',
-        completionDate: 'DetectingÃ¢â‚¬Â¦',
+        detectedType: 'Detecting...',
+        issuer: 'Detecting...',
+        duration: 'Detecting...',
+        grade: 'Detecting...',
+        completionDate: 'Detecting...',
       ),
       pointsAwarded: 0,
       pointsIfTrusted: 10,
@@ -89,7 +89,7 @@ class _UploadScreenState extends State<UploadScreen> {
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Certificate uploaded Ã¢â‚¬â€ status: Pending')));
+        content: Text('Certificate uploaded • status: Pending')));
 
     // Let the confirmed state land briefly before leaving.
     await Future.delayed(Duration(milliseconds: 700));
@@ -151,7 +151,7 @@ class _UploadScreenState extends State<UploadScreen> {
             ),
             SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<String>(
-              value: _selectedType,
+              initialValue: _selectedType,
               decoration: InputDecoration(labelText: 'Activity type'),
               dropdownColor: AppColors.surface,
               items: kActivityTypes
@@ -225,7 +225,7 @@ class _UploadScreenState extends State<UploadScreen> {
                           ? 'Tap to change'
                           : 'PDF, JPG, or PNG',
                       style: TextStyle(
-                          color: AppColors.textDisabled, fontSize: 11),
+                          color: AppColors.textDisabled, fontSize: 12),
                     ),
                   ],
                 ),
@@ -234,7 +234,7 @@ class _UploadScreenState extends State<UploadScreen> {
             SizedBox(height: AppSpacing.xl),
             SlideConfirmButton(
               label: 'Slide to Upload',
-              loadingLabel: 'UploadingÃ¢â‚¬Â¦',
+              loadingLabel: 'Uploading...',
               confirmedLabel: 'Uploaded',
               onConfirm: _submit,
             ),
@@ -242,7 +242,7 @@ class _UploadScreenState extends State<UploadScreen> {
             Text(
               'Your certificate will be processed by OCR and auto-approved if confidence is high enough. Otherwise it will be queued for advisor review.',
               style: TextStyle(
-                  color: AppColors.textDisabled, fontSize: 11, height: 1.6),
+                  color: AppColors.textDisabled, fontSize: 12, height: 1.6),
               textAlign: TextAlign.center,
             ),
           ],

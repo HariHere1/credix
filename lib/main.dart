@@ -27,9 +27,16 @@ class ActivityPointsApp extends StatelessWidget {
           darkTheme: darkTheme,
           themeMode: mode,
           scrollBehavior: const _CredixScrollBehavior(),
-          builder: (context, child) => ColoredBox(
-            color: AppColors.background,
-            child: child ?? const SizedBox.shrink(),
+          themeAnimationDuration: const Duration(milliseconds: 280),
+          themeAnimationCurve: Curves.easeInOut,
+          builder: (context, child) => AnimatedTheme(
+            data: Theme.of(context),
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeInOut,
+            child: ColoredBox(
+              color: AppColors.background,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
           home: const LoginScreen(),
         );

@@ -14,7 +14,7 @@ abstract final class AppThemeController {
   }
 }
 
-ThemeData buildAppTheme({required Brightness brightness}) {
+ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
   AppColors.darkMode = brightness == Brightness.dark;
   final dark = brightness == Brightness.dark;
   final base = ThemeData(useMaterial3: true, brightness: brightness);
@@ -27,11 +27,11 @@ ThemeData buildAppTheme({required Brightness brightness}) {
     seedColor: AppColors.accent,
     brightness: brightness,
   ).copyWith(
-    primary: AppColors.accent,
+    primary: AppColors.darkMode ? const Color(0xFF4ADE9B) : const Color(0xFF0F6B4F),
     onPrimary: AppColors.onAccent,
     primaryContainer: AppColors.accentContainer,
     onPrimaryContainer: AppColors.accentDark,
-    secondary: AppColors.accentLight,
+    secondary: AppColors.accent,
     onSecondary: AppColors.onAccent,
     surface: AppColors.surface,
     onSurface: AppColors.textPrimary,
@@ -131,7 +131,7 @@ ThemeData buildAppTheme({required Brightness brightness}) {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.buttonPrimary,
+        backgroundColor: AppColors.buttonPrimaryStrong,
         foregroundColor: AppColors.onButtonPrimary,
         elevation: 0,
         padding: const EdgeInsets.symmetric(
@@ -193,11 +193,12 @@ ThemeData buildAppTheme({required Brightness brightness}) {
       backgroundColor: AppColors.surfaceVariant,
       labelStyle: TextStyle(
         fontFamily: 'DMSans',
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w500,
         color: AppColors.textSecondary,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      side: BorderSide(color: AppColors.border, width: 1),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.chipRadius),
       ),
@@ -227,6 +228,11 @@ ThemeData buildAppTheme({required Brightness brightness}) {
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: AppColors.accent,
       foregroundColor: AppColors.onAccent,
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: AppColors.accent,
+      selectionColor: AppColors.accent.withValues(alpha: 0.25),
+      selectionHandleColor: AppColors.accent,
     ),
   );
 }
