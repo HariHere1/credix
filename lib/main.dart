@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'backend/supabase_startup.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 import 'screens/auth/login_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ActivityPointsApp());
+  runApp(const SupabaseStartup(child: ActivityPointsApp()));
 }
 
 class ActivityPointsApp extends StatelessWidget {

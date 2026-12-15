@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'backend/supabase_startup.dart';
 import 'admin/admin_app.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const CredixAdminApp());
+  runApp(const SupabaseStartup(child: CredixAdminApp()));
 }

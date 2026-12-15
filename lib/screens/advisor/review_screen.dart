@@ -19,8 +19,8 @@ class ReviewScreen extends StatelessWidget {
       required this.onAction});
 
   Future<void> _approve(BuildContext context) async {
-    // Simulated automation round-trip. Replace with the real
-    // Text and separators are stored as UTF-8.
+    // Demo-only delay keeps the action loading state visible until this mock
+    // update is replaced with the Supabase review RPC.
     await Future.delayed(Duration(milliseconds: 900));
 
     kMockCertificates.removeWhere((c) => c.id == certificate.id);
@@ -65,6 +65,9 @@ class ReviewScreen extends StatelessWidget {
     if (reason == null || reason.trim().isEmpty) {
       throw StateError('Rejection cancelled');
     }
+    // Demo-only delay keeps the rejection button in its saving state until
+    // this mock update is replaced with the Supabase review RPC.
+    await Future.delayed(Duration(milliseconds: 900));
     if (context.mounted) {
       kMockCertificates.removeWhere((c) => c.id == certificate.id);
       kMockCertificates.add(certificate.copyWith(
@@ -267,9 +270,14 @@ class _CorrectApproveDialogState extends State<_CorrectApproveDialog> {
             loadingLabel: 'Saving...',
             confirmedLabel: 'Approved',
             onConfirm: () async {
-            final pts = int.tryParse(_pointsCtrl.text.trim()) ??
-                widget.certificate.pointsIfTrusted;
-            Navigator.of(context).pop({'type': _type, 'points': pts});
+              // Keep the dialog's confirm control in its loading state while
+              // the mock save runs. The Supabase RPC will replace this delay.
+              await Future.delayed(Duration(milliseconds: 900));
+              final pts = int.tryParse(_pointsCtrl.text.trim()) ??
+                  widget.certificate.pointsIfTrusted;
+              if (context.mounted) {
+                Navigator.of(context).pop({'type': _type, 'points': pts});
+              }
             },
           ),
         ),

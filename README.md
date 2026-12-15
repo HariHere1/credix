@@ -18,9 +18,23 @@ A Flutter mobile app for a college **activity point allocation system**. Student
 
 ## Getting Started
 
+Provide the Supabase project URL and **publishable key** when launching the app:
+
+```powershell
+flutter run --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
+```
+
+Find both values in the Supabase dashboard under **Project Settings → API Keys**. The publishable key is intended for client apps; never use the `service_role` secret key here. The app will stop at startup with a configuration message if either value is missing.
+
 ```powershell
 flutter pub get
-flutter run
+flutter run --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
+```
+
+Use the same two `--dart-define` values when building, for example:
+
+```powershell
+flutter build windows --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
 ```
 
 Verify with:
