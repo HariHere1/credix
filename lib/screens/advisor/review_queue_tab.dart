@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../backend/supabase_config.dart';
 import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/screen_header.dart';
+import '../../modules/claims/supabase_credix_repository.dart';
+import 'live_review_screen.dart';
 import 'review_screen.dart';
 
 class ReviewQueueTab extends StatefulWidget {
@@ -19,6 +22,22 @@ class ReviewQueueTab extends StatefulWidget {
 
 class _ReviewQueueTabState extends State<ReviewQueueTab> {
   String _filter = 'All';
+  final _repository = SupabaseConfig.isConfigured
+      ? SupabaseCredixRepository()
+      : null;
+  late Future<List<ReviewQueueRecord>> _liveQueue;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_repository != null) _liveQueue = _repository.advisorReviewQueue();
+  }
+
+  Future<void> _reloadLiveQueue() async {
+    if (_repository == null) return;
+    setState(() => _liveQueue = _repository.advisorReviewQueue());
+    await _liveQueue;
+  }
 
   List<Certificate> get _activeItems => kMockCertificates.where((certificate) =>
       certificate.status == CertificateStatus.pending ||
@@ -52,6 +71,7 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
 
   @override
   Widget build(BuildContext context) {
+    if (_repository != null) return _buildLiveQueue();
     final pending = _count('Pending');
     final flagged = _count('Flagged');
     final autoPassed = _count('Auto-passed');
@@ -95,6 +115,85 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildLiveQueue() => Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: FutureBuilder<List<ReviewQueueRecord>>(
+            future: _liveQueue,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('Could not load your review queue.'),
+                    const SizedBox(height: 12),
+                    FilledButton(onPressed: _reloadLiveQueue, child: const Text('Try again')),
+                  ]),
+                ));
+              }
+              final records = snapshot.data ?? const <ReviewQueueRecord>[];
+              final flagged = records.where((item) => item.certificate.status == CertificateStatus.flagged).length;
+              final visible = _filter == 'Flagged'
+                  ? records.where((item) => item.certificate.status == CertificateStatus.flagged).toList()
+                  : records;
+              return RefreshIndicator(
+                onRefresh: _reloadLiveQueue,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
+                  children: [
+                    ScreenHeader(title: 'Review queue'),
+                    const SizedBox(height: 10),
+                    Text('${records.length} waiting · $flagged flagged', style: TextStyle(color: AppColors.textSecondary)),
+                    const SizedBox(height: 10),
+                    Align(alignment: Alignment.centerLeft, child: ChoiceChip(
+                      label: Text(_filter == 'Flagged' ? 'Flagged $flagged' : 'All ${records.length}'),
+                      selected: true,
+                      onSelected: (_) => setState(() => _filter = _filter == 'Flagged' ? 'All' : 'Flagged'),
+                    )),
+                    const SizedBox(height: 8),
+                    if (visible.isEmpty)
+                      const EmptyState(icon: Icons.task_alt_rounded, title: 'You\'re all caught up', subtitle: 'There are no submissions waiting for review.')
+                    else
+                      ...visible.map(_liveReviewCard),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+
+  Widget _liveReviewCard(ReviewQueueRecord record) {
+    final certificate = record.certificate;
+    final flagged = certificate.status == CertificateStatus.flagged;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Card(child: ListTile(
+        contentPadding: const EdgeInsets.all(14),
+        leading: CircleAvatar(child: Text(record.studentName.isEmpty ? '?' : record.studentName[0].toUpperCase())),
+        title: Text(record.studentName, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('${record.rollNumber} · ${certificate.title}\n${certificate.activityType} · ${certificate.uploadDate}${flagged ? '\nFlagged: ${certificate.flagReason ?? 'Review needed'}' : ''}'),
+        ),
+        isThreeLine: true,
+        trailing: Icon(flagged ? Icons.flag_outlined : Icons.chevron_right, color: flagged ? AppColors.error : null),
+        onTap: () async {
+          final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(
+            builder: (_) => LiveReviewScreen(record: record, repository: _repository!),
+          ));
+          if (changed == true && mounted) {
+            await _reloadLiveQueue();
+            widget.onQueueChanged();
+          }
+        },
+      )),
     );
   }
 

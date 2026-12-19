@@ -44,6 +44,44 @@ When someone registers in the CREDIX app, Supabase Auth creates the login and th
 
 Registration names are display-only and are not proof of eligibility. Faculty must verify the email and official details against the institution's class list before approving. The approval screen currently supports student accounts; advisor/admin provisioning remains on the trusted roster path.
 
+The live **Users** page also accepts CSV and XLSX class lists through `import_provisioning_roster(jsonb)`. Headers use the field names in the table above; the client also accepts `name`, `student_name`, `department`, `student_id`, `official_student_id`, `start_year`, `end_year`, and `advisor` as aliases. Each imported batch is one transaction: invalid rows, duplicate emails, department-scope failures, and conflicting identifiers reject the batch without partial writes.
+
+## Certificate, review, and points workflows (T-005–T-010)
+
+The migrations `202612190001_certificate_submission.sql`, `202612190002_scoped_student_reads.sql`, and `202612190005_academic_configuration.sql` add the live application contracts. Apply them locally with `supabase db reset` after `supabase start`; migrations run in timestamp order.
+
+- **Configure a real cycle first.** A super admin or department admin uses **Academic Year** to add the institution's actual dates and cycle limits. There is no invented active cycle seeded in this repository. Only one cycle can be active, and activity dates must fall inside its date range.
+- **Configure activity rules.** Use **Rulebook** to add the college-approved codes, names, groups, and point values. Rules are cycle-specific and changes are audited. A rule cannot exceed the regular group cap. Until a cycle and active rules exist, submission/review operations fail safely.
+- **Submit a certificate.** `submit_certificate(p_object_path, p_title, p_activity_type, p_activity_group, p_activity_date)` accepts only an active student, an uploaded object owned by that student, the private `certificates` bucket, PDF/JPEG/PNG content below 15 MiB, and an activity date inside the active cycle. Direct client metadata inserts are revoked. The object path format is `<student-auth-uuid>/<new-uuid>.<pdf|jpg|jpeg|png>` and acts as the retry key. An exact retry returns the existing claim; reusing that path with different metadata fails. A rejected claim is terminal; a student submits a new claim with a new file/path.
+- **Review.** `advisor_review_queue` returns only submitted/flagged claims belonging to the caller's active advisor assignments. `review_certificate` records approve/correct/reject, points, review history, and audit history atomically. It checks assignment/department scope, active rules, duplicate awards, and current-cycle caps. Rejections award no points and require a reason. No client can update a claim or point ledger directly.
+- **Student/advisor reads.** `student_points_summary` returns the caller's current-cycle totals, group caps, and recent claims. `advisor_student_roster` and `advisor_student_detail` return only currently assigned students. Roster pages are capped at 100 rows; the review queue is capped at 200.
+
+## Admin data and academic configuration (T-011/T-012)
+
+The admin app uses scoped RPCs: `admin_dashboard_summary`, `admin_roster_directory`, `admin_student_directory`, `admin_submission_queue`, `admin_audit_log`, and `admin_portal_sync_queue`. They require an active membership and bound response pages. Department admins see their department, super admins have global scope, and auditors are read-only. Direct audit-table reads are revoked; the scoped audit RPC is the read path. Supported admin mutations use trusted functions that add audit entries.
+
+The **Users** page imports a class list and lists active student, advisor, and admin accounts in scope. **Pending Approvals** remains the path for a new registration that has not yet been provisioned. Confirm identity using the college list; registration names are not proof of identity.
+
+## Screening and academic portal integration (T-013/T-014)
+
+This repository has no approved OCR provider, document-retention policy, or credentials. Screening jobs wait in `waiting_provider`; there is no worker that downloads documents, extracts text, or auto-approves claims. The service-only `record_certificate_screening_result` contract can record a trusted result, and a screened claim still needs advisor review. The safe initial confidence threshold is 0.95; low or missing confidence is flagged. Automatic approval remains disabled.
+
+Approved point awards create one `portal_sync_jobs` row per ledger award. Jobs wait in `waiting_configuration`; no data is sent. `record_portal_sync_result` is service-role-only and records an outcome once an approved adapter exists. There is no portal adapter, remote identifier contract, or retry/reconciliation connection in this repository, so portal sync is not live.
+
+## Repeatable local checks
+
+After local migration reset and first-admin bootstrap:
+
+1. Create a cycle using the institution-approved dates and caps, mark it active, then add active rules for the activity groups.
+2. As an active student, upload a PDF/JPEG/PNG below 15 MiB and submit a date inside the cycle. Repeat the exact request after simulating a lost response and confirm the same certificate ID is returned. Change a title while reusing the path and confirm the idempotency error.
+3. Try an unsupported MIME type, over-limit file, missing file, another student's object path, and an activity date outside the cycle; each request must fail without creating claim metadata.
+4. As an unassigned advisor, call `advisor_review_queue`/`review_certificate` for another advisor's claim and confirm access is denied. As the assigned advisor, approve a claim, repeat the decision, then try an award above either applicable cap.
+5. As the student, check `student_points_summary` and `student_certificates`; confirm only their own claims and ledger totals are returned. As an advisor, read roster/detail and verify only current assignments are returned.
+6. As a department admin, import accounts and read the dashboard, submission, and audit RPCs. As an auditor, verify reads are scoped and roster import, cycle/rule changes, and review writes are denied. As an out-of-scope department admin, confirm reads and writes are denied.
+7. Confirm new certificates have a screening job waiting for provider configuration and awarded ledger rows have a portal job waiting for configuration. No external request should be made.
+
+These are instructions for a local Supabase project. They have not been executed against a Supabase database from this workspace.
+
 ### First faculty administrator bootstrap
 
 The first administrator must be bootstrapped by an operator with access to the trusted Supabase SQL editor; no client can appoint itself. For the pilot, create your named Auth account and the class department row, then run this once in the SQL editor after replacing the example college email and department code:
@@ -77,7 +115,7 @@ where lower(p.email) = lower('faculty@college.edu');
 commit;
 ```
 
-Use a separate named account for each future administrator; do not share credentials. Review membership at the start of each semester and update it when responsibility changes. For student sign-ups, use Pending Approvals. Bulk roster imports and advisor/admin provisioning use the trusted RPC; the panel does not yet have a spreadsheet upload screen.
+Use a separate named account for each future administrator; do not share credentials. Review membership at the start of each semester and update it when responsibility changes. For student sign-ups, use Pending Approvals. Bulk roster imports and advisor/admin provisioning use the trusted RPC from the authenticated admin panel.
 
 ### Repeatable provisioning checks
 
@@ -93,7 +131,8 @@ In a local Supabase project, bootstrap a department admin as above, then call th
 
 The service-role key is not needed in Flutter and must never be added there. Only initial bootstrap uses the trusted SQL editor; routine roster changes use the authenticated admin session.
 
-## Next backend steps
+## External setup still required
 
-1. Add the remaining submission lifecycle operations, including resubmission, reopening, revocation, and any approved automated-review policy.
-2. Add scoped RPCs for dashboards and exports, then connect the Flutter repositories and authentication flows.
+- Apply/reset the migrations in a local or hosted Supabase project, bootstrap the faculty admin, and add the institution's actual academic cycle and rules.
+- Select and approve an OCR provider and retention policy before implementing or activating certificate screening.
+- Obtain the academic portal API contract, process owner, field mapping, credentials, and idempotency contract before implementing or activating portal sending.

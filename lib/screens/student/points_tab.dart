@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../backend/supabase_config.dart';
 import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
@@ -8,6 +9,7 @@ import '../../widgets/circular_progress_gauge.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/screen_header.dart';
 import '../../models/student.dart';
+import '../../modules/claims/supabase_credix_repository.dart';
 
 class PointsTab extends StatelessWidget {
   final Student student;
@@ -15,6 +17,9 @@ class PointsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (SupabaseConfig.isConfigured) {
+      return _LivePointsTab(repository: SupabaseCredixRepository());
+    }
     final studentId = student.id;
     final pointsByGroup = <ActivityGroup, int>{
       ActivityGroup.groupI: getGroupPoints(studentId, ActivityGroup.groupI),
@@ -525,6 +530,125 @@ class PointsTab extends StatelessWidget {
     if (month == null || month < 1 || month > 12) return date;
     return '${months[month - 1]} ${parts[2]}, ${parts[0]}';
   }
+}
+
+class _LivePointsTab extends StatefulWidget {
+  const _LivePointsTab({required this.repository});
+  final SupabaseCredixRepository repository;
+
+  @override
+  State<_LivePointsTab> createState() => _LivePointsTabState();
+}
+
+class _LivePointsTabState extends State<_LivePointsTab> {
+  late Future<Map<String, dynamic>> _summary;
+
+  @override
+  void initState() {
+    super.initState();
+    _summary = widget.repository.studentPointsSummary();
+  }
+
+  Future<void> _reload() async {
+    setState(() => _summary = widget.repository.studentPointsSummary());
+    try {
+      await _summary;
+    } catch (_) {
+      // The FutureBuilder shows the current error state.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: FutureBuilder<Map<String, dynamic>>(
+            future: _summary,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('Could not load your points.'),
+                    const SizedBox(height: 12),
+                    FilledButton(onPressed: _reload, child: const Text('Try again')),
+                  ]),
+                ));
+              }
+              final result = snapshot.data ?? const <String, dynamic>{};
+              final total = (result['total_points'] as num?)?.toInt() ?? 0;
+              final totalCap = (result['total_cap'] as num?)?.toInt() ?? 0;
+              final groups = (result['groups'] as List<dynamic>?) ?? const [];
+              final history = (result['history'] as List<dynamic>?) ?? const [];
+              final cycle = result['cycle'] as Map<String, dynamic>?;
+              return RefreshIndicator(
+                onRefresh: _reload,
+                child: ListView(padding: EdgeInsets.fromLTRB(
+                  AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.xl,
+                ), children: [
+                  const ScreenHeader(title: 'Points'),
+                  const SizedBox(height: 12),
+                  Card(color: AppColors.accent, child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${cycle?['name'] ?? 'Current academic cycle'}', style: const TextStyle(color: Colors.white70)),
+                      const SizedBox(height: 8),
+                      Text('$total / $totalCap points', style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(value: totalCap == 0 ? 0 : (total / totalCap).clamp(0, 1), minHeight: 8),
+                    ]),
+                  )),
+                  const SizedBox(height: 14),
+                  const SectionHeader(title: 'Points by group'),
+                  const SizedBox(height: 6),
+                  if (groups.isEmpty)
+                    const Card(child: ListTile(title: Text('No active academic cycle is configured.')))
+                  else
+                    for (final value in groups)
+                      Builder(builder: (context) {
+                        final group = Map<String, dynamic>.from(value as Map);
+                        final code = group['group'] as String? ?? '';
+                        final label = switch (code) {
+                          'group_ii' => 'Group II',
+                          'group_iii' => 'Group III',
+                          _ => 'Group I',
+                        };
+                        final points = (group['points'] as num?)?.toInt() ?? 0;
+                        final cap = (group['cap'] as num?)?.toInt() ?? 0;
+                        return Card(child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(children: [Expanded(child: Text(label, style: Theme.of(context).textTheme.titleMedium)), Text('$points / $cap pts')]),
+                            const SizedBox(height: 8),
+                            LinearProgressIndicator(value: cap == 0 ? 0 : (points / cap).clamp(0, 1)),
+                          ]),
+                        ));
+                      }),
+                  const SizedBox(height: 14),
+                  const SectionHeader(title: 'Recent activity'),
+                  const SizedBox(height: 6),
+                  if (history.isEmpty)
+                    const Card(child: ListTile(title: Text('No certificates have been submitted in this cycle.')))
+                  else
+                    for (final value in history)
+                      Builder(builder: (context) {
+                        final item = Map<String, dynamic>.from(value as Map);
+                        return Card(child: ListTile(
+                          title: Text(item['title'] as String? ?? 'Activity'),
+                          subtitle: Text('${item['status'] ?? ''} · ${item['activity_date'] ?? ''}${(item['review_reason'] as String? ?? '').isEmpty ? '' : '\n${item['review_reason']}'}'),
+                          isThreeLine: (item['review_reason'] as String? ?? '').isNotEmpty,
+                          trailing: Text('${item['points_awarded'] ?? 0} pts'),
+                        ));
+                      }),
+                ]),
+              );
+            },
+          ),
+        ),
+      );
 }
 
 class _EmptyCreditsCard extends StatelessWidget {

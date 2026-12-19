@@ -8,6 +8,9 @@ class IdentityAccount {
     required this.role,
     required this.status,
     this.isDemo = false,
+    this.rollNumber,
+    this.batch,
+    this.department,
   });
 
   final String userId;
@@ -16,6 +19,9 @@ class IdentityAccount {
   final IdentityRole role;
   final String status;
   final bool isDemo;
+  final String? rollNumber;
+  final String? batch;
+  final String? department;
 
   bool get isActive => status == 'active';
   bool get canEnterStudentAdvisorApp =>

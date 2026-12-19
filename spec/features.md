@@ -10,7 +10,7 @@ This document records the intended product behavior and distinguishes it from th
 - View overall and Group I/II/III point totals and progress toward the applicable limits.
 - Manage account information and sign out.
 
-**Current state:** Supabase Auth/profile sign-in and pending-account handling are being connected behind the identity repository. Without Supabase settings, the mock sign-in remains available. Certificate, points, and account feature data still use mock/local behavior; upload persistence and server-backed totals are not connected.
+**Current state:** Supabase Auth and pending-account handling use the identity repository. With Supabase configured and migrations applied, students can upload a private certificate, track database status/review feedback, and view current-cycle ledger totals. Without configuration, the sample sign-in/data remain available. Profile editing and downloadable reports are not connected.
 
 ## Advisor
 
@@ -19,7 +19,7 @@ This document records the intended product behavior and distinguishes it from th
 - Browse student records and individual point summaries.
 - Export student/point information to an Excel-compatible file and simulate academic portal sync.
 
-**Current state:** Advisor screens and a mock dataset exist. Review decisions, exported data, and portal sync are not connected to a production service. The current backend RPC supports approved, corrected, and rejected decisions; portal synchronization is not implemented in the migration.
+**Current state:** With Supabase configured, advisors see their assigned claims and student roster, can inspect private certificate files, and can approve/correct/reject through the audited review RPC. Points and roster detail come from scoped backend reads. Analytics/export remain sample-only. Every claim waits for advisor review; screening and portal sending are not active.
 
 ## Administration
 
@@ -27,15 +27,15 @@ This document records the intended product behavior and distinguishes it from th
 - Navigate user, submission, rulebook, audit, reporting, detection-settings, announcement, academic-year, and system-settings areas.
 - Support super-admin, department-admin, and read-only auditor roles.
 
-**Current state:** A separate admin Flutter Web app supports Supabase administrator sign-in and a pending registration approval screen when configured. The dashboard and other modules still use mock data; broader admin queries and persistent workflows remain outstanding.
+**Current state:** The separate admin Flutter Web app uses Supabase administrator sign-in and pending-registration approval. When configured and migrated, the dashboard, active account directory and roster import, submissions, activity rules, academic cycles, audit log, and portal-sync queue use scoped backend APIs. Announcements and system settings are unavailable. Auditors are read-only.
 
 ## Automated screening
 
-The product concept includes simulated OCR extraction, confidence-based first-pass approval, and flagging for advisor review. The current SQL foundation stores extraction fields/confidence and flags, but the Flutter app does not connect to an OCR/detection service and the migration does not implement OCR processing. Treat automated screening as planned functionality until a trusted processing service and policy are implemented.
+New certificates receive a screening-queue record, but the queue waits for a trusted provider and retention policy. No provider downloads or processes files, and auto-approval is disabled. If a trusted processor is later configured, low/missing confidence is flagged at the safe initial 0.95 threshold; every claim still requires advisor review.
 
 ## Point rules
 
-The demo product describes three activity groups with a regular-student maximum of 40 points per group and 120 total. The SQL foundation additionally models academic cycles and separate regular/lateral-entry caps (defaults: 120 total/40 per group and 90 total/30 per group). Production limits should come from the active academic cycle and student entry type, not hardcoded client assumptions.
+The demo product describes three activity groups with a regular-student maximum of 40 points per group and 120 total. The SQL foundation models academic cycles and separate regular/lateral-entry caps (defaults: 120 total/40 per group and 90 total/30 per group). The admin configures the institution's actual active cycle/rules; point totals and caps come from the server, not client constants.
 
 ## Backend safeguards in the foundation
 
@@ -44,3 +44,6 @@ The demo product describes three activity groups with a regular-student maximum 
 - Review writes, point awards, and audit entries are restricted to backend-controlled paths.
 - The review RPC validates role/scope, active rules, duplicate awards, and group/overall point caps.
 - Certificate files are private and limited to PDF/JPEG/PNG with a 15 MiB object-size cap.
+- Metadata submission is routed through `submit_certificate`, which checks student ownership, storage-object ownership/metadata, MIME/size, and active-cycle dates. Exact retries return the original claim.
+- Scoped student/advisor/admin read RPCs return points, rosters, dashboard data, and audit history. Direct client review/point/audit writes remain unavailable.
+- Awarded ledger entries create a durable portal outbox row. It waits for configuration and sends no data until an approved server adapter exists.

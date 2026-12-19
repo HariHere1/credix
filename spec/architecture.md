@@ -78,7 +78,7 @@ Keep each module internally cohesive. Add only the interface needed by a feature
 
 ### Current migration seams
 
-The current screens still read `lib/data/mock_data.dart` directly, and several admin screens import primary-app models or mock data. These are known demo-era shortcuts, not the target dependency rule. Replace them as part of the relevant feature tickets: identity in T-004, claims in T-006, review in T-008, points/roster in T-010, and admin in T-012. This keeps the foundation ticket bounded and prevents it from becoming a broad horizontal rewrite.
+Demo screens still read `lib/data/mock_data.dart` directly, and some legacy admin code remains behind the no-Supabase/demo branch. Live claim, review, points/roster, and operational admin paths use repository adapters. Keep new live widgets on those boundaries; do not expand the legacy mock dependencies.
 
 The admin dashboard already demonstrates the intended seam with `DashboardRepository` and `MockDashboardRepository` in `lib/admin/data/admin_repository.dart`. Follow that separation where useful, but keep contracts small and owned by the module that consumes them.
 
@@ -92,7 +92,7 @@ The SQL migration models departments, profiles, students, advisors, admin member
 
 ## Current integration boundary
 
-The student/advisor app has an Auth/profile repository and session gate when Supabase settings are supplied; without settings it uses the demo auth adapter. The admin app has Supabase admin authentication and a pending-registration approval repository/screen. The remaining workflows still use mock data. Treat those screens and actions as demo behavior; the existence of SQL tables and policies does not mean that certificate upload, OCR, review, points, dashboards, or syncing are connected.
+The student/advisor app has an Auth/profile repository and session gate when Supabase settings are supplied; without settings it uses the demo auth adapter. Live claim upload/tracking, advisor review, student points, advisor roster, and the scoped admin dashboard/directory/submission/rule/cycle/audit views use Supabase adapters. Advisor export remains mock. OCR and portal queues are waiting-only; SQL contracts alone do not activate an external provider or send portal data. Migrations have not been applied or exercised from this workspace.
 
 ## Proposed production connection
 

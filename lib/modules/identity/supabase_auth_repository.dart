@@ -92,16 +92,50 @@ class SupabaseAuthRepository implements AuthRepository {
           'Your account profile is not ready. Please try again shortly.',
         );
       }
+      final role = identityRoleFromDatabase(row['role'] as String?);
+      String? rollNumber;
+      String? batch;
+      String? department;
+      if (role == IdentityRole.student && row['status'] == 'active') {
+        final student = await _client
+            .from('students')
+            .select('roll_number,batch_start_year,batch_end_year,departments(name)')
+            .eq('user_id', user.id)
+            .maybeSingle();
+        if (student != null) {
+          rollNumber = student['roll_number'] as String?;
+          batch = '${student['batch_start_year'] ?? ''}-${student['batch_end_year'] ?? ''}';
+          department = _departmentName(student['departments']);
+        }
+      } else if (role == IdentityRole.advisor && row['status'] == 'active') {
+        final advisor = await _client
+            .from('advisors')
+            .select('departments(name)')
+            .eq('user_id', user.id)
+            .maybeSingle();
+        if (advisor != null) department = _departmentName(advisor['departments']);
+      }
       return IdentityAccount(
         userId: user.id,
         email: (row['email'] as String?) ?? user.email ?? '',
         displayName: row['display_name'] as String? ?? '',
-        role: identityRoleFromDatabase(row['role'] as String?),
+        role: role,
         status: row['status'] as String? ?? 'pending',
+        rollNumber: rollNumber,
+        batch: batch,
+        department: department,
       );
     } on PostgrestException catch (error) {
       throw IdentityAuthException(_friendlyProfileMessage(error));
     }
+  }
+
+  String? _departmentName(dynamic embedded) {
+    if (embedded is Map) return embedded['name'] as String?;
+    if (embedded is List && embedded.isNotEmpty && embedded.first is Map) {
+      return (embedded.first as Map)['name'] as String?;
+    }
+    return null;
   }
 
   String _friendlyAuthMessage(AuthException error) {

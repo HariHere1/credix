@@ -12,6 +12,7 @@ import '../widgets/admin_card.dart';
 import 'dashboard_screen.dart';
 import 'module_screen.dart';
 import 'pending_approvals_screen.dart';
+import 'live_admin_data_screen.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key, required this.section, required this.authRepository, required this.pendingAccounts, this.recordId});
@@ -34,6 +35,7 @@ class _AdminShellState extends State<AdminShell> {
     _NavItem('Pending Approvals', Icons.how_to_reg_outlined),
     _NavItem('Submissions', Icons.fact_check_outlined, badge: '${AdminMockData.adminAttention}'), _NavItem('Rulebook', Icons.menu_book_outlined),
     _NavItem('Reports', Icons.auto_graph_rounded), _NavItem('Audit Log', Icons.history_rounded),
+    _NavItem('Portal Sync', Icons.sync_rounded),
     _NavItem('Detection Settings', Icons.document_scanner_outlined), _NavItem('Announcements', Icons.campaign_outlined),
     _NavItem('Academic Year', Icons.calendar_month_outlined), _NavItem('System Settings', Icons.tune_rounded),
   ];
@@ -56,14 +58,16 @@ class _AdminShellState extends State<AdminShell> {
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                 color: const Color(0xFFFFF4D8),
                 child: const Text(
-                  'Only Pending Approvals uses live data; other sections show sample content.',
+                  'Dashboard, users, submissions, rules, academic cycles, audit, and sync status use live data. Announcements and system settings are unavailable.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF805600), fontSize: 12),
                 ),
               ),
             Expanded(
               child: switch (visibleItems[selected].label) {
-                'Dashboard' => const DashboardScreen(),
+                'Dashboard' => user.isDemo
+                    ? const DashboardScreen()
+                    : LiveAdminDataScreen(section: 'Dashboard', user: user),
                 'Pending Approvals' => PendingApprovalsScreen(
                     actor: user,
                     repository: widget.pendingAccounts,
@@ -77,7 +81,7 @@ class _AdminShellState extends State<AdminShell> {
 
   Widget _nav(int i, bool compact) {
     final item = visibleItems[i]; final active = selected == i;
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Tooltip(message: item.label, child: InkWell(onTap: () => adminGo(context,item.label), borderRadius: BorderRadius.circular(12), child: Container(height: 40, padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 10), decoration: BoxDecoration(color: active ? AdminColors.green : Colors.transparent, borderRadius: BorderRadius.circular(12)), child: Row(mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start, children: [Icon(item.icon, size: 18, color: active ? Colors.white : const Color(0xFF405047)), if (!compact) ...[const SizedBox(width: 10), Expanded(child: Text(item.label, style: TextStyle(fontSize: 13, color: active ? const Color(0xFF063C20) : const Color(0xFF405047), fontWeight: active ? FontWeight.w600 : FontWeight.w400))), if (item.badge != null) StatusPill(item.badge!, color: AdminColors.red)]])))));
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Tooltip(message: item.label, child: InkWell(onTap: () => adminGo(context,item.label), borderRadius: BorderRadius.circular(12), child: Container(height: 40, padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 10), decoration: BoxDecoration(color: active ? AdminColors.green : Colors.transparent, borderRadius: BorderRadius.circular(12)), child: Row(mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start, children: [Icon(item.icon, size: 18, color: active ? Colors.white : const Color(0xFF405047)), if (!compact) ...[const SizedBox(width: 10), Expanded(child: Text(item.label, style: TextStyle(fontSize: 13, color: active ? const Color(0xFF063C20) : const Color(0xFF405047), fontWeight: active ? FontWeight.w600 : FontWeight.w400))), if (item.badge != null && user.isDemo) StatusPill(item.badge!, color: AdminColors.red)]])))));
   }
 
   Widget _topbar(bool compact) => Container(height: 64, padding: const EdgeInsets.symmetric(horizontal: 24), decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: AdminColors.border))), child: Row(children: [Expanded(child: Container(height: 38, constraints: const BoxConstraints(maxWidth: 390), padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: const Color(0xFFF4F6F7), borderRadius: BorderRadius.circular(24)), child: const Row(children: [Icon(Icons.search, size: 18, color: AdminColors.muted), SizedBox(width: 9), Text('Search students, submissions, rules…', style: TextStyle(fontSize: 12, color: AdminColors.muted))]))), if (!compact) const StatusPill('SJCET Palai 2024 Scheme'), const SizedBox(width: 12), if (user.role == AdminRole.auditor) const StatusPill('READ ONLY', color: AdminColors.slate), IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none)), PopupMenuButton<String>(icon: const CircleAvatar(radius: 16, backgroundColor: AdminColors.greenDark, child: Icon(Icons.person_outline, color: Colors.white, size: 17)), itemBuilder: (_) => [PopupMenuItem(value: 'role', child: Text(user.role.label)), const PopupMenuItem(value: 'logout', child: Text('Sign out'))], onSelected: (v) async { if (v == 'logout') { await widget.authRepository.signOut(); AdminSession.instance.signOut(); if (!mounted) return; context.go('/login'); } })]));

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
+import '../../backend/supabase_config.dart';
+import '../../modules/claims/supabase_credix_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/slide_confirm_button.dart';
@@ -17,7 +19,10 @@ class UploadScreen extends StatefulWidget {
 
 class _UploadScreenState extends State<UploadScreen> {
   String? _selectedFileName;
+  PlatformFile? _selectedFile;
+  String? _objectPath;
   String _selectedType = kActivityTypes.first;
+  ActivityGroup _selectedGroup = ActivityGroup.groupI;
   final _titleCtrl = TextEditingController();
   final _dateCtrl = TextEditingController();
   final _labelCtrl = TextEditingController();
@@ -26,23 +31,33 @@ class _UploadScreenState extends State<UploadScreen> {
 
   Future<void> _pickFile() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
-      if (result.isNotEmpty) {
-        setState(() => _selectedFileName = result.first.name);
+      if (files.isEmpty) return;
+      final file = files.first;
+      final size = await file.length();
+      if (size != null && size > 15728640) {
+        throw const FormatException('The file is larger than the 15 MB limit.');
       }
-    } catch (e) {
-      // FilePicker may be unavailable in some environments
-      setState(() => _selectedFileName = 'sample_certificate.pdf');
+      setState(() {
+        _selectedFile = file;
+        _selectedFileName = file.name;
+        _objectPath = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('FormatException: ', ''))),
+      );
     }
   }
 
   Future<void> _submit() async {
     // Text and separators are stored as UTF-8.
     // springs back so the student can retry.
-    if (_selectedFileName == null) {
+    if (_selectedFileName == null || _selectedFile == null) {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Please select a file first.')));
       throw StateError('no file selected');
@@ -58,19 +73,58 @@ class _UploadScreenState extends State<UploadScreen> {
       throw StateError('missing title or date');
     }
 
-    // Simulated upload + OCR pass. The spinner on the control
-    // runs while this future is in flight.
-    await Future.delayed(Duration(milliseconds: 900));
-
     final activityType =
         _showLabelField ? _labelCtrl.text.trim() : _selectedType;
+
+    final activityDate = DateTime.tryParse(_dateCtrl.text.trim());
+    if (activityDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter the activity date as YYYY-MM-DD.')),
+      );
+      throw const FormatException('invalid activity date');
+    }
+
+    if (SupabaseConfig.isConfigured) {
+      final repository = SupabaseCredixRepository();
+      final extension = _selectedFile!.extension?.toLowerCase();
+      if (extension == null) {
+        throw const FormatException('The selected file has no supported extension.');
+      }
+      _objectPath ??= repository.newObjectPath(extension);
+      try {
+        await repository.uploadAndSubmit(
+          file: _selectedFile!,
+          objectPath: _objectPath!,
+          title: _titleCtrl.text,
+          activityType: activityType,
+          group: _selectedGroup,
+          activityDate: activityDate,
+        );
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Upload failed. You can retry: $error')),
+          );
+        }
+        rethrow;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Certificate submitted for advisor review.')),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      if (mounted) Navigator.of(context).pop(true);
+      return;
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 500));
 
     final newCert = Certificate(
       id: 'c${DateTime.now().millisecondsSinceEpoch}',
       studentId: widget.student.id,
       title: _titleCtrl.text.trim(),
       activityType: activityType,
-      group: ActivityGroup.groupI,
+      group: _selectedGroup,
       uploadDate: _dateCtrl.text.trim(),
       status: CertificateStatus.pending,
       fileName: _selectedFileName!,
@@ -160,6 +214,20 @@ class _UploadScreenState extends State<UploadScreen> {
               onChanged: (v) =>
                   setState(() => _selectedType = v ?? _selectedType),
             ),
+            SizedBox(height: AppSpacing.md),
+            DropdownButtonFormField<ActivityGroup>(
+              initialValue: _selectedGroup,
+              decoration: InputDecoration(labelText: 'Activity group'),
+              items: ActivityGroup.values
+                  .map((group) => DropdownMenuItem(
+                        value: group,
+                        child: Text(activityGroupLabel(group)),
+                      ))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _selectedGroup = value);
+              },
+            ),
             if (_showLabelField) ...[
               SizedBox(height: AppSpacing.md),
               TextFormField(
@@ -240,7 +308,7 @@ class _UploadScreenState extends State<UploadScreen> {
             ),
             SizedBox(height: AppSpacing.md),
             Text(
-              'Your certificate will be processed by OCR and auto-approved if confidence is high enough. Otherwise it will be queued for advisor review.',
+              'Your certificate will be stored privately and sent to an advisor for review. Points are added only after approval.',
               style: TextStyle(
                   color: AppColors.textDisabled, fontSize: 12, height: 1.6),
               textAlign: TextAlign.center,

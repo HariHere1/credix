@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../data/mock_data.dart';
+import '../../backend/supabase_config.dart';
+import '../../modules/claims/supabase_credix_repository.dart';
 import '../../models/certificate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
@@ -21,8 +23,39 @@ class CertificatesTab extends StatefulWidget {
 
 class _CertificatesTabState extends State<CertificatesTab> {
   String _filter = 'All';
+  List<Certificate>? _liveCertificates;
+  Object? _loadError;
+  bool _loading = false;
+  final _repository = SupabaseConfig.isConfigured
+      ? SupabaseCredixRepository()
+      : null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_repository != null) _reload();
+  }
+
+  Future<void> _reload() async {
+    if (_repository == null) return;
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final records = await _repository.studentCertificates();
+      if (mounted) setState(() => _liveCertificates = records);
+    } catch (error) {
+      if (mounted) setState(() => _loadError = error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   List<Certificate> get _certificates =>
-      getStudentCertificates(widget.student.id);
+      _repository == null
+          ? getStudentCertificates(widget.student.id)
+          : (_liveCertificates ?? const []);
 
   bool _isApproved(Certificate certificate) =>
       certificate.status == CertificateStatus.autoApproved ||
@@ -38,6 +71,23 @@ class _CertificatesTabState extends State<CertificatesTab> {
   @override
   Widget build(BuildContext context) {
     final certificates = _certificates;
+    if (_repository != null && _liveCertificates == null && _loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_repository != null && _loadError != null && _liveCertificates == null) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Could not load your certificates.'),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: _reload, child: const Text('Try again')),
+            ]),
+          ),
+        ),
+      );
+    }
     final approved = certificates.where(_isApproved).toList();
     final attention = certificates.where(_needsAttention).toList();
     final pending = certificates.where(_isPending).toList();
@@ -51,7 +101,9 @@ class _CertificatesTabState extends State<CertificatesTab> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: ListView(
+        child: RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.pagePadding,
                 AppSpacing.sm,
@@ -99,6 +151,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                 SizedBox(height: AppSpacing.sm),
                 _guidelinesCard(),
               ],
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -494,8 +547,14 @@ class _CertificatesTabState extends State<CertificatesTab> {
   }
 
   Future<void> _openUpload() async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => UploadScreen(student: widget.student)));
-    if (mounted) setState(() {});
+    final submitted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => UploadScreen(student: widget.student)),
+    );
+    if (!mounted) return;
+    if (submitted == true && _repository != null) {
+      await _reload();
+    } else {
+      setState(() {});
+    }
   }
 }

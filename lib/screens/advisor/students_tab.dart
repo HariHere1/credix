@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../backend/supabase_config.dart';
 import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
 import '../../models/student.dart';
@@ -8,6 +9,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
+import '../../modules/claims/supabase_credix_repository.dart';
 import 'student_detail_screen.dart';
 
 class StudentsTab extends StatefulWidget {
@@ -21,6 +23,26 @@ class _StudentsTabState extends State<StudentsTab> {
   String _query = '';
   String _filter = 'All';
   final _searchCtrl = TextEditingController();
+  final _repository = SupabaseConfig.isConfigured
+      ? SupabaseCredixRepository()
+      : null;
+  late Future<List<Map<String, dynamic>>> _liveRoster;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_repository != null) _liveRoster = _repository.advisorRoster();
+  }
+
+  Future<void> _reloadLiveRoster() async {
+    if (_repository == null) return;
+    setState(() => _liveRoster = _repository.advisorRoster());
+    try {
+      await _liveRoster;
+    } catch (_) {
+      // FutureBuilder renders the error and retry action.
+    }
+  }
 
   @override
   void dispose() {
@@ -44,6 +66,7 @@ class _StudentsTabState extends State<StudentsTab> {
 
   @override
   Widget build(BuildContext context) {
+    if (_repository != null) return _liveRosterView();
     final query = _query.trim().toLowerCase();
     final filtered = kMockStudents.where((student) {
       final matchesQuery = query.isEmpty ||
@@ -117,6 +140,109 @@ class _StudentsTabState extends State<StudentsTab> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _liveRosterView() => Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: _liveRoster,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('Could not load your assigned students.'),
+                    const SizedBox(height: 12),
+                    FilledButton(onPressed: _reloadLiveRoster, child: const Text('Try again')),
+                  ]),
+                ));
+              }
+              final all = snapshot.data ?? const <Map<String, dynamic>>[];
+              final query = _query.trim().toLowerCase();
+              final matching = all.where((row) => query.isEmpty ||
+                  (row['display_name'] as String? ?? '').toLowerCase().contains(query) ||
+                  (row['roll_number'] as String? ?? '').toLowerCase().contains(query)).toList();
+              final filtered = matching.where((row) {
+                final points = (row['points'] as num?)?.toInt() ?? 0;
+                final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
+                return switch (_filter) {
+                  'Not started' => points == 0,
+                  'Eligible' => cap > 0 && points >= cap,
+                  'In progress' => points > 0 && points < cap,
+                  _ => true,
+                };
+              }).toList();
+              final filters = ['All', 'In progress', 'Eligible', 'Not started'];
+              return RefreshIndicator(
+                onRefresh: _reloadLiveRoster,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
+                  children: [
+                    ScreenHeader(title: 'Students', eyebrow: 'ADVISOR / ROSTER'),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _searchCtrl,
+                      onChanged: (value) => setState(() => _query = value),
+                      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search name or roll number'),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, children: [
+                      for (final filter in filters)
+                        ChoiceChip(
+                          label: Text('$filter ${all.where((row) {
+                            final points = (row['points'] as num?)?.toInt() ?? 0;
+                            final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
+                            return switch (filter) {
+                              'Not started' => points == 0,
+                              'Eligible' => cap > 0 && points >= cap,
+                              'In progress' => points > 0 && points < cap,
+                              _ => true,
+                            };
+                          }).length}'),
+                          selected: _filter == filter,
+                          onSelected: (_) => setState(() => _filter = filter),
+                        ),
+                    ]),
+                    const SizedBox(height: 8),
+                    if (filtered.isEmpty)
+                      const EmptyState(icon: Icons.person_search_rounded, title: 'No students found', subtitle: 'There are no assigned students in this view.')
+                    else ...[
+                      SectionHeader(title: 'Assigned students', trailing: Text('${matching.length} students')),
+                      const SizedBox(height: 8),
+                      ...filtered.map(_liveStudentCard),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+
+  Widget _liveStudentCard(Map<String, dynamic> row) {
+    final points = (row['points'] as num?)?.toInt() ?? 0;
+    final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
+    return Card(
+      child: ListTile(
+        title: Text(row['display_name'] as String? ?? 'Student'),
+        subtitle: Text('${row['roll_number'] ?? ''} · ${row['department'] ?? ''}\n${row['entry_type'] ?? ''} · ${row['batch_start_year'] ?? ''}-${row['batch_end_year'] ?? ''}'),
+        isThreeLine: true,
+        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('$points / $cap pts', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(cap > 0 && points >= cap ? 'Eligible' : 'In progress', style: const TextStyle(fontSize: 11)),
+        ]),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => LiveAdvisorStudentDetailScreen(
+            studentId: row['student_user_id'] as String,
+            repository: _repository!,
+          ),
+        )),
       ),
     );
   }
@@ -201,4 +327,80 @@ class _StudentsTabState extends State<StudentsTab> {
       Text('$points / $kPointsPerGroupCap', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
     ]);
   }
+}
+
+class LiveAdvisorStudentDetailScreen extends StatelessWidget {
+  const LiveAdvisorStudentDetailScreen({
+    required this.studentId,
+    required this.repository,
+    super.key,
+  });
+
+  final String studentId;
+  final SupabaseCredixRepository repository;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Student progress')),
+        body: FutureBuilder<Map<String, dynamic>>(
+          future: repository.advisorStudentDetail(studentId),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Could not load this student: ${snapshot.error}'),
+              ));
+            }
+            final detail = snapshot.data ?? const <String, dynamic>{};
+            final groups = (detail['groups'] as List<dynamic>?) ?? const [];
+            final submissions = (detail['recent_submissions'] as List<dynamic>?) ?? const [];
+            return ListView(padding: EdgeInsets.all(AppSpacing.pagePadding), children: [
+              Card(child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(detail['display_name'] as String? ?? 'Student', style: Theme.of(context).textTheme.headlineSmall),
+                  const SizedBox(height: 6),
+                  Text('${detail['roll_number'] ?? ''} · ${detail['department'] ?? ''}'),
+                  Text('${detail['entry_type'] ?? ''} · ${detail['batch_start_year'] ?? ''}-${detail['batch_end_year'] ?? ''}'),
+                  const SizedBox(height: 14),
+                  Text('${detail['points'] ?? 0} / ${detail['total_cap'] ?? 0} points', style: Theme.of(context).textTheme.titleLarge),
+                ]),
+              )),
+              const SizedBox(height: 14),
+              const SectionHeader(title: 'Points by group'),
+              const SizedBox(height: 6),
+              for (final value in groups)
+                Builder(builder: (context) {
+                  final group = Map<String, dynamic>.from(value as Map);
+                  return Card(child: ListTile(
+                    title: Text(switch (group['group']) {
+                      'group_ii' => 'Group II',
+                      'group_iii' => 'Group III',
+                      _ => 'Group I',
+                    }),
+                    trailing: Text('${group['points'] ?? 0} / ${group['cap'] ?? 0} pts'),
+                  ));
+                }),
+              const SizedBox(height: 14),
+              const SectionHeader(title: 'Recent submissions'),
+              const SizedBox(height: 6),
+              if (submissions.isEmpty)
+                const Card(child: ListTile(title: Text('No submissions yet.')))
+              else
+                for (final value in submissions)
+                  Builder(builder: (context) {
+                    final item = Map<String, dynamic>.from(value as Map);
+                    return Card(child: ListTile(
+                      title: Text(item['title'] as String? ?? 'Activity'),
+                      subtitle: Text(item['created_at'] as String? ?? ''),
+                      trailing: Text('${item['points_awarded'] ?? 0} pts'),
+                    ));
+                  }),
+            ]);
+          },
+        ),
+      );
 }

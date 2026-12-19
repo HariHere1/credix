@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import '../../screens/advisor/advisor_shell.dart';
 import '../../screens/auth/login_screen.dart';
 import '../../screens/student/student_shell.dart';
+import '../../models/student.dart';
+import '../../models/advisor.dart';
+import '../../data/mock_data.dart';
 import '../../theme/app_colors.dart';
 import 'auth_repository.dart';
 import 'identity_account.dart';
@@ -102,10 +105,30 @@ class _IdentityGateState extends State<IdentityGate> {
     }
     return switch (account.role) {
       IdentityRole.student => StudentShell(
+          student: account.isDemo
+              ? getStudentById(account.userId) ?? kMockStudent
+              : Student(
+                  id: account.userId,
+                  name: account.displayName,
+                  rollNo: account.rollNumber ?? '',
+                  email: account.email,
+                  batch: account.batch ?? '',
+                  department: account.department ?? '',
+                  password: '',
+                ),
           onSignOut: widget.repository.signOut,
-          showDemoDataNotice: !account.isDemo,
+          showDemoDataNotice: false,
         ),
       IdentityRole.advisor => AdvisorShell(
+          advisor: account.isDemo
+              ? kMockAdvisor
+              : Advisor(
+                  id: account.userId,
+                  name: account.displayName,
+                  email: account.email,
+                  department: account.department ?? '',
+                  password: '',
+                ),
           onSignOut: widget.repository.signOut,
           showDemoDataNotice: !account.isDemo,
         ),

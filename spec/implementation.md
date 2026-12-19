@@ -2,14 +2,14 @@
 
 ## Purpose and status
 
-This specification describes the current repository and an incremental path from the mock application to a connected product. The Flutter UI and Supabase SQL foundation are separate today. Do not infer production readiness from screens, mock services, or schema objects alone.
+This specification describes the repository implementation and remaining external setup. The Flutter clients use Supabase when configured, with the local mock path preserved for demos. Migrations and live flows still need verification in a Supabase project; static analysis alone does not prove live readiness.
 
 ## Current implementation
 
-1. **Student/advisor client:** Flutter app launched from `lib/main.dart`. Supabase Auth/profile loading is being implemented behind the identity repository; without Supabase settings the app retains the mock sign-in/demo path. Student/advisor feature content still comes from local mock data.
-2. **Admin client:** Flutter web app launched from `lib/main_admin.dart`. `GoRouter` guards routes using the admin session. Supabase credentials enable database-backed admin authentication and pending registration approvals; dashboard and other modules still use `MockDashboardRepository`/mock data.
+1. **Student/advisor client:** Flutter app launched from `lib/main.dart`. Supabase Auth/profile loading, private certificate upload/tracking, advisor review, points, and assigned roster reads use repositories. Without Supabase settings, demo sign-in/data remain available. Advisor export remains sample-only.
+2. **Admin client:** Flutter web app launched from `lib/main_admin.dart`. `GoRouter` guards routes using the admin session. Supabase credentials enable admin authentication, pending approvals, scoped dashboard/user/submission/audit reads, class-list import, and academic cycle/rule configuration. Announcements and system settings are unavailable.
 3. **Shared presentation:** Theme, typography, spacing, and reusable widgets live under `lib/theme/` and `lib/widgets/`.
-4. **Backend foundation:** `supabase/migrations/202612030001_backend_foundation.sql` defines schema, RLS, review transaction, and private storage policies. Follow `supabase/README.md` before applying it locally or to a hosted project.
+4. **Backend:** timestamped migrations under `supabase/migrations/` define schema/RLS, identity provisioning, validated submission, review/points, scoped read models, academic settings, admin APIs, and safe external-service queues. Apply and verify them in Supabase before live use.
 
 ## Target implementation requirements
 
@@ -26,6 +26,7 @@ This specification describes the current repository and an incremental path from
 - Upload to the private `certificates` bucket under `<authenticated-user-uuid>/<unique-object-name>`.
 - Create certificate metadata only for the authenticated student and active academic cycle, using the object path returned by the upload flow.
 - Display backend status and review feedback. Prevent local UI state from being presented as a persisted decision.
+- Use an immutable UUID-scoped object path as the retry key. Exact retries are idempotent; changing metadata while reusing the path is rejected.
 
 ### Review and points
 
@@ -40,21 +41,20 @@ This specification describes the current repository and an incremental path from
 - Enforce role permissions on the backend as well as in navigation and presentation.
 - Route audit-producing changes through trusted operations; clients must not insert or modify audit events directly.
 - Add backend support for modules before presenting their demo screens as operational features.
+- Configure the active academic cycle and activity rules from approved institutional data; do not seed invented dates or catalogs.
 
 ### OCR, exports, and portal sync
 
-- Implement document extraction as a trusted service with explicit confidence thresholds, supported formats, retry/error states, and traceable extraction output. Automation must not grant itself authorization to award points outside the reviewed backend workflow.
-- Provide scoped export queries and protect downloaded certificate files according to existing access policies.
-- Treat academic portal synchronization as a separate integration with retries, reconciliation, and visible sync status; it is not present in the current migration.
+- The safe baseline records a screening job but leaves it waiting for a provider. All claims require advisor review. Activation requires an approved provider, retention policy, and credentials; extraction results are service-role-only and cannot award points.
+- Student/advisor export remains sample-only. Admin dashboard/user/submission/audit reads are scoped and paginated.
+- Approved awards create a durable portal outbox row. Sending requires portal API documentation, an owner, field mapping, credentials, and an idempotency contract.
 
 ## Suggested delivery sequence
 
-1. Apply and review the local Supabase migration; configure local secrets without committing service-role credentials.
-2. Implement trusted roster registration, activation, and advisor assignment as identified in `supabase/README.md`.
-3. Add Flutter auth/profile loading and typed repository interfaces, retaining mock implementations for previews if useful.
-4. Connect student submission and private Storage upload; then connect advisor review and server-authoritative point views.
-5. Connect admin scoped repositories and persistent audit-backed operations.
-6. Add OCR, export/report APIs, and portal sync as separately observable backend integrations.
+1. Apply and verify the migrations locally; configure local secrets without committing service-role credentials.
+2. Bootstrap the faculty admin, import the class list, and configure the actual academic cycle and approved activity rules.
+3. Exercise live auth, uploads, review decisions, student/advisor read scope, and admin scope against Supabase.
+4. Keep screening and portal queues disabled until their external provider contracts are approved and configured.
 
 ## Operational constraints
 

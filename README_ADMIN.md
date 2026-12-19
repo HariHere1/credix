@@ -1,14 +1,18 @@
 # Credix Admin Panel
 
-The admin panel is a separate Flutter Web entry point for super admins, department admins and read-only auditors. Without Supabase settings it retains the demo login and mock data. With the Supabase URL and publishable key configured, administrator sign-in uses Supabase Auth and the database role; the Pending Approvals screen loads registration requests and approves or declines them through the protected backend functions. Other admin dashboard/modules continue to use mock data.
+The admin panel is a separate Flutter Web entry point for super admins, department admins and read-only auditors. Without Supabase settings it retains the demo login and mock data. With the Supabase URL and publishable key configured and migrations applied, it uses scoped live data for the dashboard, people directory, submissions, activity rules, academic cycles, audit log, and portal-sync queue. Unsupported announcement and system-setting workflows are unavailable instead of showing editable sample records.
 
-To run the live approval flow, apply the Supabase migrations, create the faculty Auth account, and bootstrap it as a department admin using the instructions in [`supabase/README.md`](supabase/README.md). Then launch the admin app with the project's URL and publishable key:
+To run the live admin app, apply the Supabase migrations, create the faculty Auth account, and bootstrap it as a department admin using the instructions in [`supabase/README.md`](supabase/README.md). Add the real academic cycle dates and point rules in **Academic Year** and **Rulebook** before students submit certificates. Then launch the admin app with the project's URL and publishable key:
 
 ```powershell
 flutter run -d chrome -t lib/main_admin.dart --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
 ```
 
 After a student registers, open **Pending Approvals**. Check the student's email and enter the official student ID, department/class and cohort details before approving. Declining requires a reason and suspends the pending account. Never put a service-role key in the Flutter app.
+
+In **Users**, an authorized admin can import a CSV or XLSX class list using the trusted roster operation. Required columns are `email`, `display_name`, and `role`. Student rows also require `department_code`, `roll_number`, `batch_start_year`, `batch_end_year`, and `entry_type`; advisor/admin-specific columns are documented in the Supabase runbook. The database checks department scope and logs role changes. Auditors can read scoped information but cannot import or change academic settings.
+
+Certificate screening and academic-portal sending are not active. New claims always wait for advisor review. Point awards create a portal-sync queue record that remains in `waiting_configuration` until the institution supplies an approved portal connection.
 
 ## Run
 
@@ -18,8 +22,12 @@ flutter run -d chrome -t lib/main_admin.dart
 
 ## Build
 
+Use the same Supabase URL and publishable key as the student APK so both apps
+read and update the same project. Replace the placeholders with the values from
+the Supabase dashboard:
+
 ```powershell
-flutter build web --target lib/main_admin.dart --base-href /credix-admin/
+flutter build web --target lib/main_admin.dart --base-href /credix-admin/ --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
 ```
 
 ## Structure
@@ -34,4 +42,4 @@ flutter build web --target lib/main_admin.dart --base-href /credix-admin/
 - `lib/admin/data/` — repository interfaces and mock implementation.
 - `lib/admin/services/audit_service.dart` — central audit log writer.
 
-The mock login accepts any non-empty email and password. Choose a role on the sign-in screen to preview that role's permissions. `AuditService.instance` is the only write path for audit entries. The student/tutor app continues to use `lib/main.dart`.
+Without Supabase, the mock login accepts any non-empty email and password so you can preview roles. `AuditService.instance` writes demo-only audit entries; live admin changes use scoped, audited backend functions. The student/advisor app continues to use `lib/main.dart`.

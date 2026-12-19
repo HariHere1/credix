@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../data/mock_data.dart';
+import '../../models/advisor.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/section_header.dart';
@@ -8,13 +9,15 @@ import '../../widgets/faq_tile.dart';
 import '../../widgets/screen_header.dart';
 
 class AdvisorAccountTab extends StatelessWidget {
-  const AdvisorAccountTab({super.key, this.onSignOut});
+  const AdvisorAccountTab({super.key, this.onSignOut, this.advisor = kMockAdvisor, this.isLive = false});
 
   final Future<void> Function()? onSignOut;
+  final Advisor advisor;
+  final bool isLive;
 
   @override
   Widget build(BuildContext context) {
-    final a = kMockAdvisor;
+    final a = advisor;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -67,9 +70,9 @@ class AdvisorAccountTab extends StatelessWidget {
               ],
             ),
             Divider(color: AppColors.divider),
-            InfoRow(label: 'Students assigned', value: '${kMockStudents.length}'),
+            InfoRow(label: 'Students assigned', value: isLive ? 'Current roster' : '${kMockStudents.length}'),
             Divider(color: AppColors.divider),
-            InfoRow(label: 'Batch', value: '2021-2025'),
+            InfoRow(label: 'Batch', value: isLive ? 'See assigned roster' : '2021-2025'),
                 ]),
               ),
             ),
@@ -81,7 +84,7 @@ class AdvisorAccountTab extends StatelessWidget {
                 padding: EdgeInsets.all(AppSpacing.cardPadding),
                 child: Column(
                   children: [
-                    InfoRow(label: 'Department', value: a.department),
+                    InfoRow(label: 'Department', value: a.department.isEmpty ? 'Not provided' : a.department),
                     Divider(color: AppColors.divider),
                     InfoRow(label: 'Role', value: 'Faculty Advisor'),
                   ],

@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../data/mock_data.dart';
+import '../../models/advisor.dart';
+import '../../backend/supabase_config.dart';
 import 'account_tab.dart';
 import 'export_tab.dart';
 import 'review_queue_tab.dart';
 import 'students_tab.dart';
 
 class AdvisorShell extends StatefulWidget {
-  const AdvisorShell({super.key, this.onSignOut, this.showDemoDataNotice = false});
+  const AdvisorShell({super.key, this.onSignOut, this.showDemoDataNotice = false, this.advisor = kMockAdvisor});
 
   final Future<void> Function()? onSignOut;
   final bool showDemoDataNotice;
+  final Advisor advisor;
 
   @override
   State<AdvisorShell> createState() => _AdvisorShellState();
@@ -28,7 +32,11 @@ class _AdvisorShellState extends State<AdvisorShell> {
       ReviewQueueTab(onQueueChanged: _refreshQueue),
       StudentsTab(),
       ExportTab(onOpenQueue: () => setState(() => _selectedIndex = 0)),
-      AdvisorAccountTab(onSignOut: widget.onSignOut),
+      AdvisorAccountTab(
+        onSignOut: widget.onSignOut,
+        advisor: widget.advisor,
+        isLive: SupabaseConfig.isConfigured,
+      ),
     ];
 
     return Scaffold(
@@ -87,7 +95,7 @@ class _DemoDataNotice extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         color: AppColors.accentSoft,
         child: Text(
-          'Sign-in is connected. The app screens still show sample data.',
+          'Review queue and student roster use live data. Analytics and export still use sample data.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: AppColors.accent),
         ),

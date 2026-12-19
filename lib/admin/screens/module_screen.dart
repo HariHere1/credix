@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/mock_data.dart';
+import '../../backend/supabase_config.dart';
 import '../../models/certificate.dart';
 import '../../models/student.dart';
 import '../admin_theme.dart';
@@ -10,6 +11,7 @@ import '../mock_data/admin_mock_data.dart';
 import '../services/audit_service.dart';
 import '../widgets/admin_card.dart';
 import '../widgets/confirm_reason_dialog.dart';
+import 'live_admin_data_screen.dart';
 
 class ModuleScreen extends StatefulWidget {
   const ModuleScreen({super.key, required this.section, required this.user});
@@ -77,6 +79,12 @@ class _ModuleScreenState extends State<ModuleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (SupabaseConfig.isConfigured && !widget.user.isDemo && const {
+      'Users', 'Submissions', 'Rulebook', 'Reports', 'Audit Log', 'Academic Year',
+      'Detection Settings', 'Portal Sync',
+    }.contains(widget.section)) {
+      return LiveAdminDataScreen(section: widget.section, user: widget.user);
+    }
     final later = [
       'Reports',
       'Detection Settings',

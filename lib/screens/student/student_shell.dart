@@ -83,7 +83,7 @@ class _DemoDataNotice extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         color: AppColors.accentSoft,
         child: Text(
-          'Sign-in is connected. The app screens still show sample data.',
+          'Certificate submissions and points are connected to your account.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: AppColors.accent),
         ),
