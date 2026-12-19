@@ -5,12 +5,12 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
-import '../auth/login_screen.dart';
 import '../../models/student.dart';
 
 class StudentAccountTab extends StatelessWidget {
   final Student student;
-  const StudentAccountTab({super.key, this.student = kMockStudent});
+  final Future<void> Function()? onSignOut;
+  const StudentAccountTab({super.key, this.student = kMockStudent, this.onSignOut});
 
   @override
   Widget build(BuildContext context) {
@@ -330,9 +330,8 @@ class StudentAccountTab extends StatelessWidget {
             width: double.infinity,
             height: 44,
             child: TextButton.icon(
-              onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => LoginScreen()),
-                (route) => false,
+              onPressed: onSignOut ?? () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Sign out is unavailable in this preview.')),
               ),
               style: TextButton.styleFrom(
                 backgroundColor: AppColors.dangerSoft,

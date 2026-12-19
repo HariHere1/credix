@@ -92,7 +92,7 @@ The SQL migration models departments, profiles, students, advisors, admin member
 
 ## Current integration boundary
 
-There is no configured Flutter Supabase client or repository implementation for the student/advisor workflows in the current app. The admin dashboard has a repository interface but only a mock implementation. Consequently, UI actions and sample data should be treated as demo behavior; the existence of SQL tables and policies does not mean that production authentication, file upload, OCR, review, or syncing is wired up.
+The student/advisor app has an Auth/profile repository and session gate when Supabase settings are supplied; without settings it uses the demo auth adapter. The admin app has Supabase admin authentication and a pending-registration approval repository/screen. The remaining workflows still use mock data. Treat those screens and actions as demo behavior; the existence of SQL tables and policies does not mean that certificate upload, OCR, review, points, dashboards, or syncing are connected.
 
 ## Proposed production connection
 

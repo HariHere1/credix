@@ -6,10 +6,11 @@ import '../../widgets/section_header.dart';
 import '../../widgets/info_row.dart';
 import '../../widgets/faq_tile.dart';
 import '../../widgets/screen_header.dart';
-import '../auth/login_screen.dart';
 
 class AdvisorAccountTab extends StatelessWidget {
-  const AdvisorAccountTab({super.key});
+  const AdvisorAccountTab({super.key, this.onSignOut});
+
+  final Future<void> Function()? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -136,10 +137,13 @@ class AdvisorAccountTab extends StatelessWidget {
       ),
     );
     if (shouldLogout == true && context.mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => LoginScreen()),
-        (route) => false,
-      );
+      if (onSignOut != null) {
+        await onSignOut!();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sign out is unavailable in this preview.')),
+        );
+      }
     }
   }
 

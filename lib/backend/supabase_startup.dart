@@ -37,6 +37,10 @@ class _SupabaseStartupState extends State<SupabaseStartup>
   }
 
   Future<void> _initialize() async {
+    if (!SupabaseConfig.isConfigured) {
+      if (mounted) setState(() => _ready = true);
+      return;
+    }
     try {
       await SupabaseConfig.initialize();
       if (mounted) setState(() => _ready = true);

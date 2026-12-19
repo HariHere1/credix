@@ -8,7 +8,10 @@ import 'review_queue_tab.dart';
 import 'students_tab.dart';
 
 class AdvisorShell extends StatefulWidget {
-  const AdvisorShell({super.key});
+  const AdvisorShell({super.key, this.onSignOut, this.showDemoDataNotice = false});
+
+  final Future<void> Function()? onSignOut;
+  final bool showDemoDataNotice;
 
   @override
   State<AdvisorShell> createState() => _AdvisorShellState();
@@ -25,11 +28,16 @@ class _AdvisorShellState extends State<AdvisorShell> {
       ReviewQueueTab(onQueueChanged: _refreshQueue),
       StudentsTab(),
       ExportTab(onOpenQueue: () => setState(() => _selectedIndex = 0)),
-      AdvisorAccountTab(),
+      AdvisorAccountTab(onSignOut: widget.onSignOut),
     ];
 
     return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: tabs),
+      body: Column(
+        children: [
+          if (widget.showDemoDataNotice) const _DemoDataNotice(),
+          Expanded(child: IndexedStack(index: _selectedIndex, children: tabs)),
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -68,4 +76,20 @@ class _AdvisorShellState extends State<AdvisorShell> {
       ),
     );
   }
+}
+
+class _DemoDataNotice extends StatelessWidget {
+  const _DemoDataNotice();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        color: AppColors.accentSoft,
+        child: Text(
+          'Sign-in is connected. The app screens still show sample data.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: AppColors.accent),
+        ),
+      );
 }

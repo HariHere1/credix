@@ -2,7 +2,15 @@ import 'package:flutter/material.dart';
 import 'backend/supabase_startup.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
-import 'screens/auth/login_screen.dart';
+import 'backend/supabase_config.dart';
+import 'modules/identity/identity_gate.dart';
+import 'modules/identity/auth_repository.dart';
+import 'modules/identity/mock_auth_repository.dart';
+import 'modules/identity/supabase_auth_repository.dart';
+
+final AuthRepository _authRepository = SupabaseConfig.isConfigured
+    ? createSupabaseAuthRepository()
+    : MockAuthRepository();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,7 +47,7 @@ class ActivityPointsApp extends StatelessWidget {
               child: child ?? const SizedBox.shrink(),
             ),
           ),
-          home: const LoginScreen(),
+          home: IdentityGate(repository: _authRepository),
         );
       },
     );

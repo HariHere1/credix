@@ -15,11 +15,17 @@ class AdminUser {
     required this.name,
     required this.email,
     required this.role,
+    this.userId = '',
     this.department = 'Computer Science & Engineering',
+    this.departmentId,
+    this.isDemo = true,
   });
 
+  final String userId;
   final String name;
   final String email;
   final AdminRole role;
   final String department;
+  final String? departmentId;
+  final bool isDemo;
 }

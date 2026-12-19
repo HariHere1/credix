@@ -3,20 +3,25 @@ import 'package:go_router/go_router.dart';
 
 import '../models/admin_session.dart';
 import '../models/admin_user.dart';
+import '../data/admin_auth_repository.dart';
 import '../widgets/admin_card.dart';
 
 class AdminLoginScreen extends StatefulWidget {
-  const AdminLoginScreen({super.key});
+  const AdminLoginScreen({required this.repository, super.key});
+
+  final AdminAuthRepository repository;
 
   @override
   State<AdminLoginScreen> createState() => _AdminLoginScreenState();
 }
 
 class _AdminLoginScreenState extends State<AdminLoginScreen> {
-  final _email = TextEditingController(text: 'admin@sjcetpalai.ac.in');
-  final _password = TextEditingController(text: 'credix-demo');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   AdminRole _role = AdminRole.superAdmin;
   bool _locked = false;
+  String? _error;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -25,17 +30,35 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     super.dispose();
   }
 
-  void _signIn() {
+  Future<void> _signIn() async {
     if (_email.text.trim().isEmpty || _password.text.isEmpty) {
-      setState(() => _locked = true);
+      setState(() {
+        _locked = true;
+        _error = 'Enter both email and password.';
+      });
       return;
     }
-    AdminSession.instance.signIn(AdminUser(
-          name: _role == AdminRole.superAdmin ? 'Dr. Anand R.' : 'Admin User',
-          email: _email.text.trim(),
-          role: _role,
-        ));
-    context.go('/dashboard');
+    setState(() {
+      _submitting = true;
+      _error = null;
+      _locked = false;
+    });
+    try {
+      final user = await widget.repository.signIn(
+        _email.text.trim(),
+        _password.text,
+        _role,
+      );
+      if (!mounted) return;
+      AdminSession.instance.signIn(user);
+      context.go('/dashboard');
+    } on AdminAuthException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not sign in. Check your connection.');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -56,12 +79,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 const SizedBox(height: 14),
                 TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder())),
                 const SizedBox(height: 14),
-                DropdownButtonFormField<AdminRole>(initialValue: _role, decoration: const InputDecoration(labelText: 'Demo role', border: OutlineInputBorder()), items: AdminRole.values.map((r) => DropdownMenuItem(value: r, child: Text(r.label))).toList(), onChanged: (r) => setState(() => _role = r ?? _role)),
-                if (_locked) const Padding(padding: EdgeInsets.only(top: 12), child: Text('Sign in locked: enter both email and password.', style: TextStyle(color: Color(0xFFCE2025)))),
+                if (widget.repository.isDemo)
+                  DropdownButtonFormField<AdminRole>(initialValue: _role, decoration: const InputDecoration(labelText: 'Demo role', border: OutlineInputBorder()), items: AdminRole.values.map((r) => DropdownMenuItem(value: r, child: Text(r.label))).toList(), onChanged: (r) => setState(() => _role = r ?? _role)),
+                if (_error != null || _locked) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error ?? 'Sign in is locked.', style: const TextStyle(color: Color(0xFFCE2025)))),
                 const SizedBox(height: 20),
-                SizedBox(width: double.infinity, child: FilledButton(onPressed: _signIn, child: const Text('Sign in'))),
+                SizedBox(width: double.infinity, child: FilledButton(onPressed: _submitting ? null : _signIn, child: Text(_submitting ? 'Signing in…' : 'Sign in'))),
                 const SizedBox(height: 12),
-                const Text('Mock access · no account registration', style: TextStyle(fontSize: 12, color: Color(0xFF68736C))),
+                Text(widget.repository.isDemo ? 'Demo access · no account registration' : 'Sign in with your assigned administrator account', style: const TextStyle(fontSize: 12, color: Color(0xFF68736C))),
               ]),
             ),
           ),

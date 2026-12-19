@@ -15,7 +15,7 @@
 
 ## Current repository baseline
 
-Flutter entry points exist for the student/advisor app (`lib/main.dart`) and admin web app (`lib/main_admin.dart`). Screens, reusable widgets, theme, domain models, and mock data exist. Supabase SQL already defines core records, RLS, a review RPC, and private certificate storage. The Flutter clients still use mock/local behavior and are not connected to Supabase. Trusted roster provisioning, client repository integration, OCR, scoped admin queries, and portal sync remain outstanding.
+Flutter entry points exist for the student/advisor app (`lib/main.dart`) and admin web app (`lib/main_admin.dart`). Screens, reusable widgets, theme, domain models, and mock data exist. Supabase SQL defines core records, RLS, a review RPC, and private certificate storage. The Flutter clients still use mock/local behavior and are not connected to Supabase. Trusted roster provisioning is implemented in the T-003 migration and awaits local database verification; client repository integration, OCR, scoped admin queries, and portal sync remain outstanding.
 
 ## Tickets and dependency order
 
@@ -49,17 +49,19 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
 
 ### T-003 — Implement trusted identity provisioning and role activation
 
-- **Outcome:** A trusted backend workflow can provision roster-backed accounts and assign roles/scopes without letting clients self-authorize.
+- **Outcome:** A trusted backend workflow can provision roster-backed accounts and let an authorized faculty admin approve or decline pending student registrations without letting clients self-authorize.
 - **Layer:** Backend.
 - **Scope:** Define and implement the approved roster import/verification path, account activation, student/advisor profile creation, and advisor assignments. Reuse the existing profile and assignment constraints where possible. Add secure server-side operations and deployment/runbook notes.
 - **Likely modules/files:** `supabase/migrations/`, trusted server function/workflow location selected by T-001, `supabase/README.md`.
 - **Read first:** `state.md`; `spec/tech-stack.md`; `spec/architecture.md`; `spec/implementation.md`; `supabase/README.md`; existing migration in `supabase/migrations/`.
-- **Blockers:** T-001. College roster source/schema, identity matching rule, and authorized provisioning operator/process must be confirmed. These are currently called out as outstanding in `supabase/README.md`.
+- **Blockers:** T-001 (complete). Product decisions confirmed for the pilot: an email-keyed class roster, case-insensitive college-email matching, and one named faculty department admin responsible for roster/role changes. Department and student cohort fields follow the existing backend schema. The initial faculty admin is bootstrapped once through the trusted Supabase SQL editor; routine imports use the authenticated admin RPC.
 - **Acceptance criteria:**
   - Only the trusted provisioning path can assign app role, active status, department, entry type, or advisor assignment.
   - Roster matching rejects duplicates and mismatches without activating an unintended account.
   - Tests or repeatable verification steps cover valid student, valid advisor, duplicate roster identity, and unauthorized client attempts.
   - Setup and recovery steps are documented without exposing service-role secrets.
+  - Pending registration read/approve/decline operations are exposed through admin-only RPCs; approval creates the student record and activates the matching Auth account atomically, while decline suspends it and records a reason.
+- **Implementation:** `supabase/migrations/202612150001_trusted_roster_provisioning.sql` adds the private roster and authenticated, scope-checked import RPC. `supabase/README.md` documents the row contract, first-admin bootstrap, and repeatable verification cases. The admin CSV upload UI remains in the admin frontend ticket; this backend ticket exposes its RPC contract.
 
 ### T-004 — Deliver the student and advisor sign-in experience
 
@@ -68,7 +70,7 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
 - **Scope:** Implement the approved sign-in, session restoration/loading, pending account, sign-out, and role-based entry presentation using a narrow auth client interface. Do not change Supabase schema or server functions.
 - **Likely modules/files:** `lib/screens/auth/`, app entry/router boundaries from T-001, client auth adapter within the identity module.
 - **Read first:** `state.md`; `spec/features.md`; `spec/architecture.md`; `spec/design-system.md` and referenced sign-in images; T-001 module/interface notes; T-003 auth/profile contract.
-- **Blockers:** T-001, T-002, and T-003. Backend auth/profile contract must be stable before implementing its client adapter.
+- **Blockers:** T-001 and T-002 are complete. The T-003 role/status contract is documented and the own-profile read policy is included in its migration; local migration verification is still pending before live sign-in can be considered complete.
 - **Acceptance criteria:**
   - Sign-in, sign-out, session restoration, pending-account, and error/loading states match the approved references.
   - An active student/advisor is routed to the correct shell; a pending or unsupported role cannot enter protected screens.
@@ -181,10 +183,10 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
 
 - **Outcome:** Admin users see live, role-scoped data and clear access-denied/read-only states in the admin client.
 - **Layer:** Frontend (Flutter Web only).
-- **Scope:** Replace mock dashboard and supported module data with T-011 client contracts. Implement only the modules approved for the initial release; leave unsupported routes clearly marked as unavailable or remove them from user navigation after product decision.
+- **Scope:** Implement the initial admin identity approval slice against the T-003 pending-account contracts (Supabase admin sign-in, session restoration, pending queue, approve/decline). Continue replacing mock dashboard and other modules with T-011 contracts only as their scoped APIs are available; unsupported routes remain clearly marked unavailable.
 - **Likely modules/files:** `lib/admin/admin_router.dart`, `lib/admin/screens/`, `lib/admin/data/admin_repository.dart`, admin auth/session boundaries.
 - **Read first:** `state.md`; `README_ADMIN.md`; `spec/features.md`; `spec/architecture.md`; `spec/design-system.md` and referenced admin images; T-001 module notes; T-011 API contract.
-- **Blockers:** T-001, T-002, T-003, and T-011. Approved admin role-to-module matrix is required.
+- **Blockers:** T-001, T-002, and T-003 for the identity approval slice. Dashboard and other live admin modules remain blocked on T-011 and the approved role-to-module matrix.
 - **Acceptance criteria:**
   - Login/session and route guards reflect authenticated backend role/scope.
   - Dashboard and enabled modules display live scoped data with loading, empty, error, and unauthorized states consistent with references.

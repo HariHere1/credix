@@ -10,7 +10,7 @@ This document records the intended product behavior and distinguishes it from th
 - View overall and Group I/II/III point totals and progress toward the applicable limits.
 - Manage account information and sign out.
 
-**Current state:** Login, registration, certificate, points, and account screens exist. They use mock/local behavior. The UI models support claim status, activity group, extracted fields, points, and rejection/flag reasons. Production authentication, upload persistence, and server-backed totals are not connected.
+**Current state:** Supabase Auth/profile sign-in and pending-account handling are being connected behind the identity repository. Without Supabase settings, the mock sign-in remains available. Certificate, points, and account feature data still use mock/local behavior; upload persistence and server-backed totals are not connected.
 
 ## Advisor
 
@@ -27,7 +27,7 @@ This document records the intended product behavior and distinguishes it from th
 - Navigate user, submission, rulebook, audit, reporting, detection-settings, announcement, academic-year, and system-settings areas.
 - Support super-admin, department-admin, and read-only auditor roles.
 
-**Current state:** A separate admin Flutter Web entry point and routes exist. The login is a demo flow accepting non-empty credentials and a chosen role. Dashboard data comes from a mock repository. Audit service and models are present, but there is no connected backend or persistent admin workflow.
+**Current state:** A separate admin Flutter Web app supports Supabase administrator sign-in and a pending registration approval screen when configured. The dashboard and other modules still use mock data; broader admin queries and persistent workflows remain outstanding.
 
 ## Automated screening
 

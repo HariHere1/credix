@@ -9,6 +9,8 @@ abstract final class SupabaseConfig {
   static const _publishableKey =
       String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
+  static bool get isConfigured => _url.isNotEmpty && _publishableKey.isNotEmpty;
+
   static Future<void> initialize() async {
     if (_url.isEmpty || _publishableKey.isEmpty) {
       throw StateError(

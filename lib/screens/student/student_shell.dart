@@ -10,7 +10,9 @@ import 'points_tab.dart';
 
 class StudentShell extends StatefulWidget { //Client part
   final Student student;
-  const StudentShell({super.key, this.student = kMockStudent});
+  final Future<void> Function()? onSignOut;
+  final bool showDemoDataNotice;
+  const StudentShell({super.key, this.student = kMockStudent, this.onSignOut, this.showDemoDataNotice = false});
 
   @override
   State<StudentShell> createState() => _StudentShellState();
@@ -22,12 +24,19 @@ class _StudentShellState extends State<StudentShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
+      body: Column(
         children: [
-          CertificatesTab(student: widget.student),
-          PointsTab(student: widget.student),
-          StudentAccountTab(student: widget.student),
+          if (widget.showDemoDataNotice) const _DemoDataNotice(),
+          Expanded(
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: [
+                CertificatesTab(student: widget.student),
+                PointsTab(student: widget.student),
+                StudentAccountTab(student: widget.student, onSignOut: widget.onSignOut),
+              ],
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: DecoratedBox(
@@ -63,4 +72,20 @@ class _StudentShellState extends State<StudentShell> {
       ),
     );
   }
+}
+
+class _DemoDataNotice extends StatelessWidget {
+  const _DemoDataNotice();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        color: AppColors.accentSoft,
+        child: Text(
+          'Sign-in is connected. The app screens still show sample data.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: AppColors.accent),
+        ),
+      );
 }

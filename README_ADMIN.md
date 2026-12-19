@@ -1,6 +1,14 @@
 # Credix Admin Panel
 
-The admin panel is a separate Flutter Web entry point for super admins, department admins and read-only auditors. It uses a small shared demo dataset (two students and seven certificates) and does not make API calls. Alex has a low score and review examples; Maria has 120 points, with 40 in each group.
+The admin panel is a separate Flutter Web entry point for super admins, department admins and read-only auditors. Without Supabase settings it retains the demo login and mock data. With the Supabase URL and publishable key configured, administrator sign-in uses Supabase Auth and the database role; the Pending Approvals screen loads registration requests and approves or declines them through the protected backend functions. Other admin dashboard/modules continue to use mock data.
+
+To run the live approval flow, apply the Supabase migrations, create the faculty Auth account, and bootstrap it as a department admin using the instructions in [`supabase/README.md`](supabase/README.md). Then launch the admin app with the project's URL and publishable key:
+
+```powershell
+flutter run -d chrome -t lib/main_admin.dart --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
+```
+
+After a student registers, open **Pending Approvals**. Check the student's email and enter the official student ID, department/class and cohort details before approving. Declining requires a reason and suspends the pending account. Never put a service-role key in the Flutter app.
 
 ## Run
 

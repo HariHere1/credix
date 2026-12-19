@@ -28,7 +28,7 @@ Material 3 theming and the `assets/fonts/DMSans-*.ttf` font files are configured
 
 ## Backend foundation
 
-Supabase Auth, Postgres, Row Level Security, and private Storage are the intended backend components. The checked-in migration creates a protected role model, academic cycles and rules, student/advisor assignments, certificate metadata, review decisions, point ledger, audit events, a `review_certificate` RPC, and the private `certificates` bucket. The Flutter apps currently use hardcoded mock data; the clients are not yet connected to Supabase.
+Supabase Auth, Postgres, Row Level Security, and private Storage are the intended backend components. The checked-in migrations create a protected role model, academic cycles and rules, student/advisor assignments, certificate metadata, review decisions, point ledger, audit events, the roster provisioning RPC, and the private `certificates` bucket. The student/advisor app has an Auth/profile adapter behind its identity boundary, with a mock sign-in fallback when Supabase settings are absent. Other Flutter workflows still use hardcoded mock data and are not yet connected to Supabase.
 
 ## Development commands
 

@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import '../../data/mock_data.dart';
+import '../../modules/identity/auth_repository.dart';
+import '../../modules/identity/identity_account.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
-import '../student/student_shell.dart';
-import '../advisor/advisor_shell.dart';
 import 'register_screen.dart';
 import '../../widgets/brand_mark.dart';
 
 class LoginScreen extends StatefulWidget {
+  final AuthRepository repository;
   final bool initialAdvisorRole;
 
-  const LoginScreen({super.key, this.initialAdvisorRole = false});
+  const LoginScreen({required this.repository, super.key, this.initialAdvisorRole = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -20,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   late final TextEditingController _identifierCtrl;
   late final TextEditingController _passwordCtrl;
   bool _obscure = true;
+  bool _submitting = false;
   late bool _advisorRole;
 
   @override
@@ -30,33 +31,42 @@ class _LoginScreenState extends State<LoginScreen> {
     _passwordCtrl = TextEditingController();
   }
 
-  void _login() {
+  Future<void> _login() async {
     if (_identifierCtrl.text.trim().isEmpty || _passwordCtrl.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Please fill in all fields.')),
       );
       return;
     }
-    final id = _identifierCtrl.text.trim();
-    if (_advisorRole && id == kMockAdvisor.email && _passwordCtrl.text == kMockAdvisor.password) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => AdvisorShell()),
+    final email = _identifierCtrl.text.trim();
+    if (!email.contains('@')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your college email address.')),
       );
       return;
     }
-    final student = kMockStudents.where((student) =>
-      (student.rollNo == id || student.email == id) &&
-      student.password == _passwordCtrl.text,
-    ).firstOrNull;
-    if (!_advisorRole && student != null) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => StudentShell(student: student)),
+    setState(() => _submitting = true);
+    try {
+      await widget.repository.signIn(
+        email: email,
+        password: _passwordCtrl.text,
+        expectedRole: _advisorRole ? IdentityRole.advisor : IdentityRole.student,
       );
-      return;
+    } on IdentityAuthException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not sign in. Check your connection and try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Invalid credentials. Use the mock student or advisor credentials.')),
-    );
   }
 
   @override
@@ -100,15 +110,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(_advisorRole ? 'Email address' : 'Roll number', style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+                      Text('College email', style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
                       SizedBox(height: AppSpacing.sm),
                       TextFormField(
                         controller: _identifierCtrl,
                         decoration: InputDecoration(
-                          hintText: _advisorRole ? 'name@college.edu' : 'Enter your roll number',
-                          prefixIcon: Icon(_advisorRole ? Icons.badge_outlined : Icons.assignment_ind_outlined, color: AppColors.textDisabled),
+                          hintText: 'name@college.edu',
+                          prefixIcon: Icon(Icons.alternate_email_rounded, color: AppColors.textDisabled),
                           fillColor: AppColors.surfaceVariant,
                         ),
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
                       ),
                       SizedBox(height: AppSpacing.md),
                       Row(
@@ -149,9 +161,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         height: 58,
                         child: ElevatedButton.icon(
-                          onPressed: _login,
+                          onPressed: _submitting ? null : _login,
                           icon: Icon(Icons.arrow_forward_rounded, color: Colors.white),
-                          label: Text('Login'),
+                          label: Text(_submitting ? 'Signing in…' : 'Sign in'),
                           iconAlignment: IconAlignment.end,
                           style: ElevatedButton.styleFrom(backgroundColor: AppColors.buttonPrimaryStrong, foregroundColor: AppColors.onButtonPrimary, textStyle: TextStyle(fontFamily: 'DMSans', fontSize: 17, fontWeight: FontWeight.w700), shape: StadiumBorder()),
                         ),
@@ -166,7 +178,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Text("Don't have an account? ", style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
                   TextButton(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RegisterScreen())),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RegisterScreen(repository: widget.repository))),
                     child: Text('Register', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ],
