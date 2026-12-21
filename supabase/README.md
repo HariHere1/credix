@@ -84,36 +84,7 @@ These are instructions for a local Supabase project. They have not been executed
 
 ### First faculty administrator bootstrap
 
-The first administrator must be bootstrapped by an operator with access to the trusted Supabase SQL editor; no client can appoint itself. For the pilot, create your named Auth account and the class department row, then run this once in the SQL editor after replacing the example college email and department code:
-
-```sql
-begin;
-
-update public.profiles p
-set role = 'admin', status = 'active'
-from auth.users u
-where p.id = u.id
-  and lower(u.email) = lower('faculty@college.edu');
-
-insert into public.admin_memberships (user_id, role, department_id)
-select p.id, 'department_admin', d.id
-from public.profiles p
-join public.departments d on d.code = 'CLASS-01'
-where lower(p.email) = lower('faculty@college.edu')
-on conflict (user_id) do update
-set role = excluded.role, department_id = excluded.department_id;
-
-insert into public.audit_events (
-  actor_user_id, action, target_table, target_id, reason, new_values
-)
-select p.id, 'identity.admin_bootstrap', 'profiles', p.id,
-  'Initial named faculty administrator bootstrap',
-  jsonb_build_object('role', 'admin', 'admin_role', 'department_admin')
-from public.profiles p
-where lower(p.email) = lower('faculty@college.edu');
-
-commit;
-```
+The first administrator must be bootstrapped by an operator with access to the trusted Supabase SQL editor; no client can appoint itself. First create the named faculty account in the connected app and confirm its email. Then open `supabase/bootstrap_faculty_admin.sql`, change the three value strings at the top (email, department code, and department name), and run it once in the Supabase SQL editor. The script creates the department if it does not already exist, requires the faculty account to still be pending, activates it as a department admin, and writes an audit record. It stops with an error if a placeholder or account is missing.
 
 Use a separate named account for each future administrator; do not share credentials. Review membership at the start of each semester and update it when responsibility changes. For student sign-ups, use Pending Approvals. Bulk roster imports and advisor/admin provisioning use the trusted RPC from the authenticated admin panel.
 
