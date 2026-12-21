@@ -20,10 +20,10 @@ A Flutter mobile app and separate admin website for a college **activity point a
 
 ## Getting Started
 
-Without Supabase settings, the app runs with the local demo accounts. To use Supabase authentication, provide the project URL and **publishable key** when launching the app:
+Without Supabase settings, the app runs with the local demo accounts. To use Supabase authentication, copy `supabase.local.json.example` to `supabase.local.json` and enter the project's URL and **publishable key**. This file is ignored by Git. Use the same file for the student and admin apps:
 
 ```powershell
-flutter run --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
+flutter run --dart-define-from-file=supabase.local.json
 ```
 
 Find both values in the Supabase dashboard under **Project Settings → API Keys**. The publishable key is intended for client apps; never use the `service_role` secret key here. With both values set, the app uses Supabase Auth and the account role/status in `public.profiles`; without them, the mock sign-in flow remains available for demos.
@@ -52,10 +52,10 @@ flutter build apk --release
 For an APK that uses Supabase Auth, provide the project URL and publishable key at build time:
 
 ```powershell
-flutter build apk --release --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
+flutter build apk --release --dart-define-from-file=supabase.local.json
 ```
 
-After the build completes, find the APK at `build/app/outputs/flutter-apk/app-release.apk`. Keep the publishable key in the build configuration only; never use the Supabase `service_role` key in the app.
+You can also double-click `build_student_apk.bat` to make the live APK. After the build completes, find it at `build/app/outputs/flutter-apk/app-release.apk`. The publishable key is public app configuration; never use the Supabase secret/service-role key in the app.
 
 ```powershell
 flutter pub get

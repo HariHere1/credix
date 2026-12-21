@@ -35,7 +35,7 @@ Supabase Auth, Postgres, Row Level Security, and private Storage are the intende
 ```powershell
 flutter pub get
 flutter run
-flutter run -d chrome -t lib/main_admin.dart
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 7357 -t lib/main_admin.dart
 flutter analyze
 ```
 

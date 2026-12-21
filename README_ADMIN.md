@@ -6,13 +6,15 @@ To run the live admin app, apply the Supabase migrations, create the faculty Aut
 
 ## Run the admin app on this computer
 
-The admin app runs in Chrome from this project folder. First copy `supabase.local.json.example` to `supabase.local.json`, then put your Supabase project URL and publishable key in that file. Use the same values as the student APK. The local settings file is ignored by Git.
+The admin app runs in Zen Browser from this project folder. First copy `supabase.local.json.example` to `supabase.local.json`, then put your Supabase project URL and publishable key in that file. Use the same values as the student APK. The local settings file is ignored by Git.
 
-After that, double-click `run_admin.bat`. It starts the admin app in Chrome and keeps the terminal open while the app runs. You can also run it from PowerShell:
+After that, double-click `run_admin.bat`. It starts the Flutter web server in a terminal and opens the admin app in Zen Browser. Zen Browser should be installed in Program Files or your local Programs folder. To start the web server manually from PowerShell, run:
 
 ```powershell
-flutter run -d chrome -t lib/main_admin.dart --dart-define-from-file=supabase.local.json
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 7357 -t lib/main_admin.dart --dart-define-from-file=supabase.local.json
 ```
+
+Then open `http://127.0.0.1:7357/` in Zen Browser.
 
 After a student registers, open **Pending Approvals**. Check the student's email and enter the official student ID, department/class and cohort details before approving. Declining requires a reason and suspends the pending account. Never put a service-role key in the Flutter app.
 
@@ -23,7 +25,7 @@ Certificate screening and academic-portal sending are not active. New claims alw
 ## Run
 
 ```powershell
-flutter run -d chrome -t lib/main_admin.dart
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 7357 -t lib/main_admin.dart
 ```
 
 ## Build

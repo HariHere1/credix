@@ -140,6 +140,9 @@ class SupabaseAuthRepository implements AuthRepository {
 
   String _friendlyAuthMessage(AuthException error) {
     final message = error.message.toLowerCase();
+    if (_isConnectionError(message)) {
+      return 'Could not reach Supabase. Check your internet connection and project URL, then try again.';
+    }
     if (message.contains('invalid login credentials')) {
       return 'The email or password is incorrect.';
     }
@@ -151,6 +154,16 @@ class SupabaseAuthRepository implements AuthRepository {
     }
     return error.message;
   }
+
+  bool _isConnectionError(String message) =>
+      message.contains('socketexception') ||
+      message.contains('clientexception') ||
+      message.contains('failed host lookup') ||
+      message.contains('no address associated with hostname') ||
+      message.contains('failed to fetch') ||
+      message.contains('network request failed') ||
+      message.contains('connection refused') ||
+      message.contains('timed out');
 
   String _friendlyProfileMessage(PostgrestException error) {
     if (error.code == '42501') {

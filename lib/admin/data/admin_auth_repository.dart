@@ -60,7 +60,7 @@ class SupabaseAdminAuthRepository implements AdminAuthRepository {
       await _client.auth.signOut();
       rethrow;
     } on AuthException catch (error) {
-      throw AdminAuthException(error.message);
+      throw AdminAuthException(_friendlyAuthMessage(error.message));
     } on PostgrestException {
       await _client.auth.signOut();
       throw const AdminAuthException(
@@ -127,6 +127,27 @@ class SupabaseAdminAuthRepository implements AdminAuthRepository {
             : 'Could not load administrator access. Check your connection.',
       );
     }
+  }
+
+  String _friendlyAuthMessage(String message) {
+    final normalized = message.toLowerCase();
+    if (normalized.contains('socketexception') ||
+        normalized.contains('clientexception') ||
+        normalized.contains('failed host lookup') ||
+        normalized.contains('no address associated with hostname') ||
+        normalized.contains('failed to fetch') ||
+        normalized.contains('network request failed') ||
+        normalized.contains('connection refused') ||
+        normalized.contains('timed out')) {
+      return 'Could not reach Supabase. Check your internet connection and project URL, then try again.';
+    }
+    if (normalized.contains('invalid login credentials')) {
+      return 'The email or password is incorrect.';
+    }
+    if (normalized.contains('email not confirmed')) {
+      return 'Confirm your email, then try signing in again.';
+    }
+    return message;
   }
 }
 

@@ -4,7 +4,7 @@
 
 do $bootstrap$
 declare
-  v_email text := lower(trim('harigovind.p3921@gmail.com'));
+  v_email text := lower(trim('hg6674763@gmail.com'));
   v_department_code text := trim('ER');
   v_department_name text := trim('Electrical and Computer Engineering');
   v_user_id uuid;
