@@ -80,7 +80,7 @@ After local migration reset and first-admin bootstrap:
 6. As a department admin, import accounts and read the dashboard, submission, and audit RPCs. As an auditor, verify reads are scoped and roster import, cycle/rule changes, and review writes are denied. As an out-of-scope department admin, confirm reads and writes are denied.
 7. Confirm new certificates have a screening job waiting for provider configuration and awarded ledger rows have a portal job waiting for configuration. No external request should be made.
 
-These are instructions for a local Supabase project. They have not been executed against a Supabase database from this workspace.
+The nine migration files currently in this repository have been applied to the linked Supabase project, and the CLI migration list reports matching local and remote versions. The end-to-end Auth, Storage, review, and admin workflows still need to be exercised against that project.
 
 ### First faculty administrator bootstrap
 

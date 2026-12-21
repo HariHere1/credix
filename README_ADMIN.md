@@ -2,10 +2,16 @@
 
 The admin panel is a separate Flutter Web entry point for super admins, department admins and read-only auditors. Without Supabase settings it retains the demo login and mock data. With the Supabase URL and publishable key configured and migrations applied, it uses scoped live data for the dashboard, people directory, submissions, activity rules, academic cycles, audit log, and portal-sync queue. Unsupported announcement and system-setting workflows are unavailable instead of showing editable sample records.
 
-To run the live admin app, apply the Supabase migrations, create the faculty Auth account, and bootstrap it as a department admin using the instructions in [`supabase/README.md`](supabase/README.md). Add the real academic cycle dates and point rules in **Academic Year** and **Rulebook** before students submit certificates. Then launch the admin app with the project's URL and publishable key:
+To run the live admin app, apply the Supabase migrations, create the faculty Auth account, and bootstrap it as a department admin using the instructions in [`supabase/README.md`](supabase/README.md). Add the real academic cycle dates and point rules in **Academic Year** and **Rulebook** before students submit certificates.
+
+## Run the admin app on this computer
+
+The admin app runs in Chrome from this project folder. First copy `supabase.local.json.example` to `supabase.local.json`, then put your Supabase project URL and publishable key in that file. Use the same values as the student APK. The local settings file is ignored by Git.
+
+After that, double-click `run_admin.bat`. It starts the admin app in Chrome and keeps the terminal open while the app runs. You can also run it from PowerShell:
 
 ```powershell
-flutter run -d chrome -t lib/main_admin.dart --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
+flutter run -d chrome -t lib/main_admin.dart --dart-define-from-file=supabase.local.json
 ```
 
 After a student registers, open **Pending Approvals**. Check the student's email and enter the official student ID, department/class and cohort details before approving. Declining requires a reason and suspends the pending account. Never put a service-role key in the Flutter app.
@@ -27,7 +33,7 @@ read and update the same project. Replace the placeholders with the values from
 the Supabase dashboard:
 
 ```powershell
-flutter build web --target lib/main_admin.dart --base-href /credix-admin/ --dart-define='SUPABASE_URL=https://YOUR_PROJECT.supabase.co' --dart-define='SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY'
+flutter build web --target lib/main_admin.dart --base-href /credix-admin/ --dart-define-from-file=supabase.local.json
 ```
 
 ## Structure
