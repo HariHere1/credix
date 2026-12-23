@@ -181,23 +181,43 @@ class _StudentsTabState extends State<StudentsTab> {
                 };
               }).toList();
               final filters = ['All', 'In progress', 'Eligible', 'Not started'];
+              final eligible = all.where((row) {
+                final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
+                return cap > 0 && ((row['points'] as num?)?.toInt() ?? 0) >= cap;
+              }).length;
               return RefreshIndicator(
                 onRefresh: _reloadLiveRoster,
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
                   children: [
                     ScreenHeader(title: 'Students', eyebrow: 'ADVISOR / ROSTER'),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _searchCtrl,
-                      onChanged: (value) => setState(() => _query = value),
-                      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search name or roll number'),
+                    Padding(
+                      padding: EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.md),
+                      child: TextField(
+                        controller: _searchCtrl,
+                        onChanged: (value) => setState(() => _query = value),
+                        decoration: InputDecoration(
+                          hintText: 'Search name or roll number',
+                          filled: true,
+                          fillColor: AppColors.surface,
+                          prefixIcon: Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
+                          suffixIcon: _query.isEmpty ? null : IconButton(
+                            tooltip: 'Clear search', icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: () { _searchCtrl.clear(); setState(() => _query = ''); },
+                          ),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-                      for (final filter in filters)
-                        ChoiceChip(
-                          label: Text('$filter ${all.where((row) {
+                    _liveRequirementCard(all.length, eligible),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(children: [
+                      Expanded(child: Text('Student roster', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700))),
+                      Text('${filtered.length} ${filtered.length == 1 ? 'student' : 'students'}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    ]),
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(height: 38, child: ListView(scrollDirection: Axis.horizontal, children: [
+                      for (final filter in filters) ...[
+                        _filterChip(filter, all.where((row) {
                             final points = (row['points'] as num?)?.toInt() ?? 0;
                             final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
                             return switch (filter) {
@@ -206,19 +226,14 @@ class _StudentsTabState extends State<StudentsTab> {
                               'In progress' => points > 0 && points < cap,
                               _ => true,
                             };
-                          }).length}'),
-                          selected: _filter == filter,
-                          onSelected: (_) => setState(() => _filter = filter),
-                        ),
+                          }).length),
+                        if (filter != 'Not started') const SizedBox(width: AppSpacing.sm),
+                      ],
                     ])),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.sm),
                     if (filtered.isEmpty)
                       const EmptyState(icon: Icons.person_search_rounded, title: 'No students found', subtitle: 'There are no assigned students in this view.')
-                    else ...[
-                      SectionHeader(title: 'Assigned students', trailing: Text('${filtered.length} ${filtered.length == 1 ? 'student' : 'students'}')),
-                      const SizedBox(height: 8),
-                      ...filtered.map(_liveStudentCard),
-                    ],
+                    else ...filtered.map(_liveStudentCard),
                   ],
                 ),
               );
@@ -230,39 +245,62 @@ class _StudentsTabState extends State<StudentsTab> {
   Widget _liveStudentCard(Map<String, dynamic> row) {
     final points = (row['points'] as num?)?.toInt() ?? 0;
     final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
-    return Card(
-      child: ListTile(
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.cardPadding,
-          vertical: AppSpacing.xs,
-        ),
-        title: Text(
-          row['display_name'] as String? ?? 'Student',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(
-          '${row['roll_number'] ?? ''} · ${row['department'] ?? ''}\n${row['entry_type'] ?? ''} · ${row['batch_start_year'] ?? ''}-${row['batch_end_year'] ?? ''}',
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-        ),
-        isThreeLine: true,
-        trailing: SizedBox(
-          width: 82,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text('$points / $cap pts', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
-              style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
-            Text(cap <= 0 ? 'Cycle unavailable' : points == 0 ? 'Not started' : points >= cap ? 'Eligible' : 'In progress',
-              maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
-              style: TextStyle(color: points >= cap && cap > 0 ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 11)),
-          ]),
-        ),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => LiveAdvisorStudentDetailScreen(
-            studentId: row['student_user_id'] as String,
-            repository: _repository!,
+    final name = row['display_name'] as String? ?? 'Student';
+    final eligible = cap > 0 && points >= cap;
+    final progress = cap <= 0 ? 0.0 : (points / cap).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => LiveAdvisorStudentDetailScreen(studentId: row['student_user_id'] as String, repository: _repository!),
+          )),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                CircleAvatar(radius: 20, backgroundColor: AppColors.accentSoft, child: Text(name.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).take(2).map((part) => part[0]).join().toUpperCase(), style: TextStyle(color: AppColors.accentDark, fontSize: 12, fontWeight: FontWeight.w700))),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+                  Text('${row['roll_number'] ?? ''} · ${row['department'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                ])),
+                const SizedBox(width: AppSpacing.xs),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('$points / $cap pts', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+                  Text(cap <= 0 ? 'Cycle unavailable' : eligible ? 'Requirement met' : points == 0 ? 'Not started' : '${(cap - points).clamp(0, cap)} remaining', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w600)),
+                ]),
+                Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textSecondary),
+              ]),
+              const SizedBox(height: AppSpacing.md),
+              ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: progress, minHeight: 6, backgroundColor: AppColors.surfaceVariant, color: AppColors.accent)),
+              const SizedBox(height: AppSpacing.sm),
+              Text('${row['entry_type'] ?? ''} · ${row['batch_start_year'] ?? ''}-${row['batch_end_year'] ?? ''}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+            ]),
           ),
-        )),
+        ),
+      ),
+    );
+  }
+
+  Widget _liveRequirementCard(int total, int eligible) {
+    final progress = total == 0 ? 0.0 : eligible / total;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.school_outlined, color: AppColors.accentDark, size: 18),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text('Degree requirement', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
+            Text('${(progress * 100).round()}% eligible', style: TextStyle(color: AppColors.autoApprovedFg, fontSize: 11, fontWeight: FontWeight.w700)),
+          ]),
+          const SizedBox(height: AppSpacing.sm),
+          Text('$eligible of $total assigned students have reached their point cap.', style: TextStyle(color: AppColors.textPrimary, fontSize: 13)),
+          const SizedBox(height: AppSpacing.sm),
+          ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: AppColors.surfaceVariant, color: AppColors.accent)),
+        ]),
       ),
     );
   }
@@ -274,9 +312,9 @@ class _StudentsTabState extends State<StudentsTab> {
       selected: selected,
       onSelected: (_) => setState(() => _filter = label),
       showCheckmark: false,
-      selectedColor: AppColors.accent,
+      selectedColor: AppColors.textPrimary,
       backgroundColor: AppColors.surfaceVariant,
-      labelStyle: TextStyle(color: selected ? AppColors.chipSelectedText : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+      labelStyle: TextStyle(color: selected ? Colors.white : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
       side: BorderSide(color: AppColors.border, width: 1),
     );
   }

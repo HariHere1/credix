@@ -30,6 +30,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/credix_logo.png
+    - assets/brand/logo_c.png
+    - assets/brand/logo_ribbons.png
+    - assets/brand/logo_badge.png
+    - assets/brand/logo_arrow.png
 
   # DM Sans is bundled so every text style — theme-inherited or
   # explicit — always renders in DM Sans without a network fetch.

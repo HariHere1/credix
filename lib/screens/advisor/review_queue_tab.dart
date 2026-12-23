@@ -145,36 +145,34 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
               }
               final records = snapshot.data ?? const <ReviewQueueRecord>[];
               final flagged = records.where((item) => item.certificate.status == CertificateStatus.flagged).length;
-              final visible = _filter == 'Flagged'
-                  ? records.where((item) => item.certificate.status == CertificateStatus.flagged).toList()
-                  : records;
+              final pending = records.length - flagged;
+              final visible = switch (_filter) {
+                'Flagged' => records.where((item) => item.certificate.status == CertificateStatus.flagged).toList(),
+                'Pending' => records.where((item) => item.certificate.status != CertificateStatus.flagged).toList(),
+                _ => records,
+              };
               return RefreshIndicator(
                 onRefresh: _reloadLiveQueue,
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.sm, AppSpacing.pagePadding, AppSpacing.lg),
                   children: [
-                    ScreenHeader(title: 'Review queue'),
-                    const SizedBox(height: 10),
+                    ScreenHeader(title: 'Review queue', eyebrow: 'ADVISOR / ACTIVITY POINTS'),
+                    const SizedBox(height: AppSpacing.sm),
                     Row(children: [
-                      Expanded(
-                        child: Text(
-                          '${records.length} waiting · $flagged flagged',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh review queue',
-                        onPressed: _reloadLiveQueue,
-                        icon: const Icon(Icons.refresh_rounded),
-                      ),
+                      Expanded(child: _StatTile(value: '$pending', label: 'Pending', icon: Icons.hourglass_top_rounded, color: AppColors.warning, onTap: () => setState(() => _filter = 'Pending'))),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(child: _StatTile(value: '$flagged', label: 'Flagged', icon: Icons.flag_outlined, color: AppColors.error, onTap: () => setState(() => _filter = 'Flagged'))),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(child: _StatTile(value: '${records.length}', label: 'Waiting', icon: Icons.rate_review_outlined, color: AppColors.accentDark, onTap: () => setState(() => _filter = 'All'))),
                     ]),
-                    const SizedBox(height: 10),
-                    Align(alignment: Alignment.centerLeft, child: ChoiceChip(
-                      label: Text(_filter == 'Flagged' ? 'Flagged $flagged' : 'All ${records.length}'),
-                      selected: true,
-                      onSelected: (_) => setState(() => _filter = _filter == 'Flagged' ? 'All' : 'Flagged'),
-                    )),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(height: 38, child: ListView(scrollDirection: Axis.horizontal, children: [
+                      for (final label in ['All', 'Flagged', 'Pending']) ...[
+                        _liveFilterChip(label, label == 'All' ? records.length : label == 'Flagged' ? flagged : pending),
+                        if (label != 'Pending') const SizedBox(width: AppSpacing.sm),
+                      ],
+                    ])),
+                    const SizedBox(height: AppSpacing.md),
                     if (visible.isEmpty)
                       const EmptyState(icon: Icons.task_alt_rounded, title: 'You\'re all caught up', subtitle: 'There are no submissions waiting for review.')
                     else
@@ -191,18 +189,11 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
     final certificate = record.certificate;
     final flagged = certificate.status == CertificateStatus.flagged;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Card(child: ListTile(
-        contentPadding: const EdgeInsets.all(14),
-        leading: CircleAvatar(child: Text(record.studentName.isEmpty ? '?' : record.studentName[0].toUpperCase())),
-        title: Text(record.studentName, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text('${record.rollNumber} • ${certificate.title}\n${certificate.activityType} • ${_formatDate(certificate.uploadDate)}${flagged ? '\nFlagged: ${certificate.flagReason ?? 'Review needed'}' : ''}'),
-        ),
-        isThreeLine: true,
-        trailing: Icon(flagged ? Icons.flag_outlined : Icons.chevron_right, color: flagged ? AppColors.error : null),
-        onTap: () async {
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          onTap: () async {
           final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(
             builder: (_) => LiveReviewScreen(record: record, repository: _repository!),
           ));
@@ -210,8 +201,50 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
             await _reloadLiveQueue();
             widget.onQueueChanged();
           }
-        },
-      )),
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                CircleAvatar(radius: 17, backgroundColor: AppColors.surfaceVariant, child: Text(record.studentName.isEmpty ? '?' : record.studentName.split(' ').map((part) => part.isEmpty ? '' : part[0]).take(2).join().toUpperCase(), style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w700))),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(record.studentName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+                  Text(record.rollNumber, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 10)),
+                ])),
+                _liveStatusPill(flagged ? 'Flagged' : 'Pending', flagged ? AppColors.flaggedFg : AppColors.statusPendingFg, flagged ? AppColors.flaggedBg : AppColors.statusPendingBg),
+              ]),
+              const SizedBox(height: AppSpacing.md),
+              Text(certificate.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
+              const SizedBox(height: AppSpacing.xs),
+              Text('${certificate.activityType} · ${_formatDate(certificate.uploadDate)}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+              if (flagged) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 7), decoration: BoxDecoration(color: AppColors.flaggedBg, borderRadius: BorderRadius.circular(8)), child: Text(certificate.flagReason ?? 'Needs review', style: TextStyle(color: AppColors.flaggedFg, fontSize: 11, fontWeight: FontWeight.w600))),
+              ],
+              const SizedBox(height: AppSpacing.sm),
+              Row(children: [Icon(Icons.fact_check_outlined, color: AppColors.accentDark, size: 15), const SizedBox(width: 5), Text('Review activity and document', style: TextStyle(color: AppColors.accentDark, fontSize: 11, fontWeight: FontWeight.w600)), const Spacer(), Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary, size: 18)]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _liveStatusPill(String label, Color foreground, Color background) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(99)),
+        child: Text(label, style: TextStyle(color: foreground, fontSize: 10, fontWeight: FontWeight.w700)),
+      );
+
+  Widget _liveFilterChip(String label, int count) {
+    final selected = _filter == label;
+    return ChoiceChip(
+      label: Text('$label $count'), selected: selected,
+      onSelected: (_) => setState(() => _filter = label),
+      showCheckmark: false, selectedColor: AppColors.textPrimary,
+      backgroundColor: AppColors.surfaceVariant, side: BorderSide.none,
+      labelStyle: TextStyle(color: selected ? Colors.white : AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
     );
   }
 
