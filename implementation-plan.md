@@ -1,6 +1,6 @@
 ﻿# CREDIX Implementation Plan
 
-**Status:** Implementation tracker updated 2026-12-19. Ticket status and verification evidence are in [`state.md`](state.md).
+**Status:** Implementation tracker updated 2026-12-22. Ticket status and verification evidence are in [`state.md`](state.md).
 **Tracker:** [`state.md`](state.md) is the first-read coordination ledger for every implementation session.  
 **Product specifications:** [`spec/tech-stack.md`](spec/tech-stack.md), [`spec/architecture.md`](spec/architecture.md), [`spec/features.md`](spec/features.md), [`spec/implementation.md`](spec/implementation.md).  
 **Backend foundation:** [`supabase/README.md`](supabase/README.md) and the migration under `supabase/migrations/`.
@@ -15,7 +15,7 @@
 
 ## Current repository baseline
 
-Flutter entry points exist for the student/advisor app (`lib/main.dart`) and admin web app (`lib/main_admin.dart`). Supabase-backed paths now cover identity, student certificate upload/tracking, advisor review, student points, advisor roster, and scoped admin reads/configuration. The mock/demo path remains available without Supabase settings. Migrations have not been applied to a database from this workspace; OCR and portal sending remain disabled pending external contracts.
+Flutter entry points exist for the student/advisor app (`lib/main.dart`) and admin web app (`lib/main_admin.dart`). Supabase-backed paths now cover identity, student certificate upload/tracking, advisor review, student points, advisor roster, and scoped admin reads/configuration. The mock/demo path remains available without Supabase settings. Migrations are applied to the linked Supabase project; complete live workflow verification remains outstanding. OCR and portal sending remain disabled pending external contracts.
 
 ## Tickets and dependency order
 
@@ -49,7 +49,7 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
 
 ### T-003 — Implement trusted identity provisioning and role activation
 
-- **Outcome:** A trusted backend workflow can provision roster-backed accounts and let an authorized faculty admin approve or decline pending student registrations without letting clients self-authorize.
+- **Outcome:** A trusted backend workflow can provision roster-backed accounts and let an authorized faculty admin approve or decline pending student and faculty-advisor registrations without letting clients self-authorize.
 - **Layer:** Backend.
 - **Scope:** Define and implement the approved roster import/verification path, account activation, student/advisor profile creation, and advisor assignments. Reuse the existing profile and assignment constraints where possible. Add secure server-side operations and deployment/runbook notes.
 - **Likely modules/files:** `supabase/migrations/`, trusted server function/workflow location selected by T-001, `supabase/README.md`.
@@ -60,8 +60,8 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
   - Roster matching rejects duplicates and mismatches without activating an unintended account.
   - Tests or repeatable verification steps cover valid student, valid advisor, duplicate roster identity, and unauthorized client attempts.
   - Setup and recovery steps are documented without exposing service-role secrets.
-  - Pending registration read/approve/decline operations are exposed through admin-only RPCs; approval creates the student record and activates the matching Auth account atomically, while decline suspends it and records a reason.
-- **Implementation:** `supabase/migrations/202612150001_trusted_roster_provisioning.sql` adds the private roster and authenticated, scope-checked import RPC. `supabase/README.md` documents the row contract, first-admin bootstrap, and repeatable verification cases. T-012 now provides CSV/XLSX import through that RPC. Migration execution/live verification remains outstanding.
+  - Pending registration read/approve/decline operations are exposed through admin-only RPCs; approval creates the role-appropriate student/advisor record and activates the matching Auth account atomically, while decline suspends it and records a reason.
+- **Implementation:** `supabase/migrations/202612150001_trusted_roster_provisioning.sql` adds the private roster and authenticated, scope-checked import RPC. `supabase/README.md` documents the row contract, first-admin bootstrap, and repeatable verification cases. T-012 provides CSV/XLSX import through that RPC. Migrations are deployed, and one live pending approval has succeeded; class-list import, duplicate matching, and role/scope cases remain to be verified.
 
 ### T-004 — Deliver the student and advisor sign-in experience
 
@@ -70,7 +70,7 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
 - **Scope:** Implement the approved sign-in, session restoration/loading, pending account, sign-out, and role-based entry presentation using a narrow auth client interface. Do not change Supabase schema or server functions.
 - **Likely modules/files:** `lib/screens/auth/`, app entry/router boundaries from T-001, client auth adapter within the identity module.
 - **Read first:** `state.md`; `spec/features.md`; `spec/architecture.md`; `spec/design-system.md` and referenced sign-in images; T-001 module/interface notes; T-003 auth/profile contract.
-- **Blockers:** T-001 and T-002 are complete. The T-003 role/status contract is documented and the own-profile read policy is included in its migration; local migration verification is still pending before live sign-in can be considered complete.
+- **Blockers:** T-001 and T-002 are complete. The T-003 role/status contract is deployed, and the first pending-account approval has been exercised. Student/advisor sign-in and session restoration still need live verification.
 - **Acceptance criteria:**
   - Sign-in, sign-out, session restoration, pending-account, and error/loading states match the approved references.
   - An active student/advisor is routed to the correct shell; a pending or unsupported role cannot enter protected screens.
@@ -84,7 +84,7 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
 - **Scope:** Validate and complete upload/metadata lifecycle operations around the existing private bucket and insert policy; define duplicate/retry/error behavior and ensure object paths and metadata cannot be mismatched. Add lifecycle actions required for supported resubmission/reopening only if policy is decided.
 - **Likely modules/files:** `supabase/migrations/`, trusted service/function code selected by T-001, `supabase/README.md`.
 - **Read first:** `state.md`; `spec/features.md`; `spec/implementation.md`; `supabase/README.md`; existing certificate/storage policies in the migration.
-- **Blockers:** T-001/T-003 are complete in code. Defaults are recorded: one active cycle, activity date inside that cycle, immutable unique object path as exact-retry key, and new file/path for a rejected claim. Cycle dates are configured by admin; local database/storage verification remains pending.
+- **Blockers:** T-001/T-003 are complete in code. Each student uses the active cycle mapped to their batch years; activity date must fall inside that cycle. Object paths remain immutable retry keys, and rejected claims require a new file/path. Live database/storage verification remains pending.
 - **Acceptance criteria:**
   - Only active students submit claims for themselves and upload within their own UUID namespace.
   - File type and size limits match the private bucket policy (PDF/JPEG/PNG, maximum 15 MiB) and are enforced server-side/storage-side.
@@ -114,7 +114,7 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
 - **Scope:** Validate the existing `review_certificate` RPC against confirmed rules, complete required review state transitions and point-ledger behavior, and add narrowly scoped read operations required by the review interface. Preserve transaction locking/caps and least privilege. Do not add OCR automation here.
 - **Likely modules/files:** `supabase/migrations/`, trusted RPC/service code, `supabase/README.md`.
 - **Read first:** `state.md`; `spec/features.md`; `spec/implementation.md`; `supabase/README.md`; existing `review_certificate` implementation and RLS policies.
-- **Blockers:** T-001/T-003/T-005 are implemented in code. Rejections require a reason and do not award points; no reopen/revoke action is enabled. Admin-configured cycle rules supply correction values. Local database verification remains pending.
+- **Blockers:** T-001/T-003/T-005 are implemented in code. Rejections require a reason and do not award points; no reopen/revoke action is enabled. Admin-configured cycle rules supply correction values. Live review and ledger verification remains pending.
 - **Acceptance criteria:**
   - Only the assigned advisor or appropriately scoped admin can decide on a claim.
   - Approval/correction and rejection enforce valid reason/rule/points and group/total caps.
@@ -184,7 +184,7 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
 
 - **Outcome:** Admin users see live, role-scoped data and clear access-denied/read-only states in the admin client.
 - **Layer:** Frontend (Flutter Web only).
-- **Scope:** Implement the initial admin identity approval slice against the T-003 pending-account contracts (Supabase admin sign-in, session restoration, pending queue, approve/decline). Continue replacing mock dashboard and other modules with T-011 contracts only as their scoped APIs are available; unsupported routes remain clearly marked unavailable.
+- **Scope:** Implement the initial admin identity approval slice against the T-003 pending-account contracts (Supabase admin sign-in, session restoration, pending queue, student/faculty-advisor approve, and decline). Continue replacing mock dashboard and other modules with T-011 contracts only as their scoped APIs are available; unsupported routes remain clearly marked unavailable.
 - **Likely modules/files:** `lib/admin/admin_router.dart`, `lib/admin/screens/`, `lib/admin/data/admin_repository.dart`, admin auth/session boundaries.
 - **Read first:** `state.md`; `README_ADMIN.md`; `spec/features.md`; `spec/architecture.md`; `spec/design-system.md` and referenced admin images; T-001 module notes; T-011 API contract.
 - **Blockers:** T-001/T-002/T-003/T-011 are implemented in code. Admin approval, dashboard, directory/import, submissions, rulebook, academic cycles, audit, and portal queue status are wired; unsupported announcements/system settings remain unavailable. Live verification remains pending.
@@ -222,6 +222,36 @@ Flutter entry points exist for the student/advisor app (`lib/main.dart`) and adm
   - Each sync attempt and outcome is traceable and safe to retry without duplicate portal awards.
   - Failures can be reconciled and surfaced to authorized operators.
   - No Flutter UI or client credential changes are made in this ticket.
+
+### T-015 — Connect advisor analytics and spreadsheet export to live roster data
+
+- **Outcome:** Advisors see scoped roster metrics and can save a real Excel workbook from assigned student and points data.
+- **Layer:** Frontend (student/advisor Flutter app only).
+- **Scope:** Replace sample-only analytics and the placeholder roster export in the live advisor experience with the existing advisor-scoped roster RPC. Paginate through the full assigned roster and save an `.xlsx` file on supported mobile and web platforms. Keep demo data visibly marked in demo mode. Do not simulate portal delivery in a live session while T-014 is blocked.
+- **Likely modules/files:** `lib/screens/advisor/export_tab.dart`, `lib/modules/claims/supabase_credix_repository.dart`, `spec/features.md`, `spec/architecture.md`.
+- **Read first:** `state.md`; `spec/features.md`; `spec/architecture.md`; `spec/implementation.md`; the T-009 advisor roster contract and current advisor export screen.
+- **Blockers:** T-009/T-010 roster reads are implemented. Live student values are limited to active advisor assignments; no new database contract is required. T-014's portal API contract remains blocked and must not be represented as a real sync.
+- **Acceptance criteria:**
+  - Live roster totals and metrics derive only from the authenticated advisor's scoped roster data.
+  - XLSX export includes assigned student name, roll number, department, cohort, entry type, points, and applicable cap; pagination includes the complete roster.
+  - The workbook can be saved from Android and Flutter Web, with clear handling for empty rosters, cancellation, and failures.
+  - A live session never reports that points were sent to the academic portal; demo mode labels its sample behavior clearly.
+  - No backend/schema files are changed in this ticket.
+
+### T-016 — Manage student-to-advisor assignments and show the relationship
+
+- **Outcome:** An authorized department admin can assign or reassign an active student to an active Faculty Advisor in the same department. Students can see their assigned FA, and pending certificates from assigned students appear in that FA's review queue.
+- **Layer:** Backend and Flutter clients; assignment authorization and audit remain server-side.
+- **Scope:** Add audited admin RPCs to list eligible FAs and manage one current student assignment; expose current FA details in the admin user directory; add a direct assignment control for each student; show the current assigned FA or missing-assignment guidance in the student's certificate view. Preserve the existing roster `advisor_email` import path.
+- **Likely modules/files:** `supabase/migrations/`, `lib/admin/data/supabase_admin_repository.dart`, `lib/admin/screens/live_admin_data_screen.dart`, `lib/modules/claims/supabase_credix_repository.dart`, `lib/screens/student/certificates_tab.dart`, `supabase/README.md`, `spec/features.md`, `spec/implementation.md`.
+- **Read first:** `state.md`; `spec/features.md`; `spec/architecture.md`; `spec/implementation.md`; `supabase/README.md`; existing roster import and advisor queue contracts.
+- **Blockers:** T-003 trusted role provisioning and the assigned-advisor queue are implemented, and migration `202612220001` is applied to the linked Supabase project. At least one active FA must be provisioned in the department before a student can be assigned; role/scope, queue visibility, and file-access behavior still need live verification.
+- **Acceptance criteria:**
+  - Department admins can assign, change, or remove a student's current FA; auditors and out-of-scope admins cannot mutate assignments.
+  - The RPC rejects inactive advisors and advisors from another department, serializes per-student updates, and records an audit event.
+  - The admin directory shows the current FA; the student sees assigned FA identity or clear missing-assignment guidance.
+  - Assigning an FA makes that student's pending and flagged claims visible only in the assigned FA's scoped queue; advisor file access remains protected by the assignment check.
+  - Existing roster imports with `advisor_email` continue to assign students.
 
 ## Completion and handoff
 

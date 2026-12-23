@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/certificate.dart';
 import '../../modules/claims/supabase_credix_repository.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 
 class LiveReviewScreen extends StatefulWidget {
@@ -24,6 +26,7 @@ class LiveReviewScreen extends StatefulWidget {
 class _LiveReviewScreenState extends State<LiveReviewScreen> {
   final _reasonController = TextEditingController();
   final _pointsController = TextEditingController();
+  final _ruleSearchController = TextEditingController();
   late Future<List<ActivityRuleRecord>> _rulesFuture;
   String? _selectedRuleId;
   String? _signedUrl;
@@ -34,8 +37,10 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
   @override
   void initState() {
     super.initState();
+    _ruleSearchController.text = widget.record.certificate.activityType;
     _rulesFuture = widget.repository.activeRules(cycleId: widget.record.cycleId);
     if (widget.record.objectPath.isNotEmpty) _loadSignedUrl();
+    if (widget.record.objectPath.isEmpty) _signedUrl = '';
   }
 
   Future<void> _loadSignedUrl() async {
@@ -47,10 +52,37 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
     }
   }
 
+  Future<String> _freshSignedUrl() =>
+      widget.repository.signedCertificateUrl(widget.record.objectPath);
+
+  Future<void> _openCertificate() async {
+    try {
+      final url = await _freshSignedUrl();
+      final opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && mounted) _message('Could not open this certificate file.');
+    } catch (error) {
+      if (mounted) _message('Could not open this certificate file: $error');
+    }
+  }
+
+  Future<void> _copyCertificateLink() async {
+    try {
+      final url = await _freshSignedUrl();
+      await Clipboard.setData(ClipboardData(text: url));
+      if (mounted) _message('Private file link copied. It expires in one minute.');
+    } catch (error) {
+      if (mounted) _message('Could not create a private file link: $error');
+    }
+  }
+
   @override
   void dispose() {
     _reasonController.dispose();
     _pointsController.dispose();
+    _ruleSearchController.dispose();
     super.dispose();
   }
 
@@ -106,8 +138,10 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
           builder: (context, snapshot) {
             final rules = snapshot.data ?? const <ActivityRuleRecord>[];
             final selected = _findRule(rules, _selectedRuleId);
-            final compatible = rules.where((rule) => rule.group == _certificate.group).toList();
-            final available = _selectedRuleId == null ? compatible : rules;
+            final query = _ruleSearchController.text.trim().toLowerCase();
+            final available = rules.where((rule) => query.isEmpty ||
+                rule.name.toLowerCase().contains(query) || rule.code.toLowerCase().contains(query) ||
+                _groupLabel(rule.group).toLowerCase().contains(query)).toList();
             return ListView(
               padding: EdgeInsets.all(AppSpacing.pagePadding),
               children: [
@@ -120,7 +154,7 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
                     Text(_certificate.title, style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 8),
                     Text('${_certificate.activityType}  ·  ${_groupLabel(_certificate.group)}'),
-                    Text('Activity date: ${_certificate.uploadDate}'),
+                    Text('Activity date: ${_reviewDate(_certificate.uploadDate)}'),
                     if ((_certificate.flagReason ?? '').isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Text('Needs attention: ${_certificate.flagReason}',
@@ -140,12 +174,89 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
                 else if (snapshot.connectionState == ConnectionState.waiting)
                   const Center(child: CircularProgressIndicator())
                 else if (snapshot.hasError)
-                  Text('Could not load active rules: ${snapshot.error}')
+                  Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Could not load active rules.'),
+                          SizedBox(height: AppSpacing.xs),
+                          Text(
+                            snapshot.error.toString(),
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () => setState(() {
+                                _rulesFuture = widget.repository.activeRules(
+                                  cycleId: widget.record.cycleId,
+                                );
+                              }),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Try again'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                 else if (rules.isEmpty)
-                  const Text('No active rules are configured for this academic cycle. Ask an admin to add the approved rules.')
+                  Card(
+                    color: AppColors.surfaceVariant,
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.rule_folder_outlined, color: AppColors.accentDark),
+                          SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'No active rules for this academic cycle',
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'Ask an admin to add the approved activity rules. Approval will be available after a rule is configured.',
+                                  style: TextStyle(color: AppColors.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                 else ...[
+                  TextField(
+                    controller: _ruleSearchController,
+                    enabled: !_working,
+                    decoration: const InputDecoration(
+                      labelText: 'Find the matching rule',
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
+                    onChanged: (_) => setState(() {
+                      _selectedRuleId = null;
+                      _pointsController.clear();
+                    }),
+                  ),
+                  const SizedBox(height: 8),
+                  if (available.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('No rules match this activity. Try a shorter search or ask an admin to add the rule.'),
+                    )
+                  else
                   DropdownButtonFormField<String>(
-                    initialValue: selected?.id,
+                    initialValue: available.any((rule) => rule.id == selected?.id) ? selected?.id : null,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Rule and point value'),
                     items: available.map((rule) => DropdownMenuItem(
@@ -212,19 +323,35 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
         ),
       );
     }
-    return Card(child: ListTile(
-      leading: const Icon(Icons.picture_as_pdf_outlined),
-      title: Text(_certificate.fileName),
-      subtitle: const Text('Copy the short lived link to open this PDF.'),
-      trailing: IconButton(
-        tooltip: 'Copy file link',
-        icon: const Icon(Icons.copy),
-        onPressed: () async {
-          await Clipboard.setData(ClipboardData(text: _signedUrl!));
-          if (mounted) _message('Private file link copied. It expires in one minute.');
-        },
+    return Card(
+      child: ListTile(
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.cardPadding,
+          vertical: AppSpacing.xs,
+        ),
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: AppColors.accentSoft,
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          ),
+          child: Icon(Icons.picture_as_pdf_outlined, color: AppColors.accentDark),
+        ),
+        title: Text(
+          _certificate.fileName,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: const Text('Private PDF certificate'),
+        trailing: IconButton(
+          tooltip: 'Copy private file link',
+          icon: const Icon(Icons.content_copy_rounded),
+          onPressed: _copyCertificateLink,
+        ),
+        onTap: _openCertificate,
       ),
-    ));
+    );
   }
 }
 
@@ -240,3 +367,14 @@ String _groupLabel(ActivityGroup group) => switch (group) {
       ActivityGroup.groupII => 'Group II',
       ActivityGroup.groupIII => 'Group III',
     };
+
+String _reviewDate(String value) {
+  final date = DateTime.tryParse(value);
+  if (date == null) return value;
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final local = date.toLocal();
+  return '${local.day} ${months[local.month - 1]} ${local.year}';
+}

@@ -41,6 +41,12 @@ abstract interface class PendingAccountRepository {
     required int batchEndYear,
     required String entryType,
   });
+  Future<void> approveAdvisor({
+    required PendingAccount account,
+    required String displayName,
+    required String departmentCode,
+    String? employeeCode,
+  });
   Future<void> reject(PendingAccount account, String reason);
 }
 
@@ -69,10 +75,10 @@ class SupabasePendingAccountRepository implements PendingAccountRepository {
   @override
   Future<List<DepartmentOption>> loadDepartments(AdminUser actor) async {
     final query = _client.from('departments').select('id,code,name');
-    final rows = actor.role == AdminRole.departmentAdmin &&
-            actor.departmentId != null
-        ? await query.eq('id', actor.departmentId!).order('name')
-        : await query.order('name');
+    final rows =
+        actor.role == AdminRole.departmentAdmin && actor.departmentId != null
+            ? await query.eq('id', actor.departmentId!).order('name')
+            : await query.order('name');
     return rows
         .map((row) => DepartmentOption(
               id: row['id'] as String,
@@ -111,6 +117,28 @@ class SupabasePendingAccountRepository implements PendingAccountRepository {
   }
 
   @override
+  Future<void> approveAdvisor({
+    required PendingAccount account,
+    required String displayName,
+    required String departmentCode,
+    String? employeeCode,
+  }) async {
+    try {
+      await _client.rpc('approve_pending_account', params: {
+        'p_entry': {
+          'email': account.email,
+          'display_name': displayName,
+          'role': 'advisor',
+          'department_code': departmentCode,
+          'employee_code': employeeCode?.trim(),
+        },
+      });
+    } on PostgrestException catch (error) {
+      throw AdminAuthException(_friendlyMessage(error));
+    }
+  }
+
+  @override
   Future<void> reject(PendingAccount account, String reason) async {
     try {
       await _client.rpc('reject_pending_account', params: {
@@ -139,7 +167,8 @@ class MockPendingAccountRepository implements PendingAccountRepository {
   Future<List<PendingAccount>> loadPendingAccounts() async => const [];
 
   @override
-  Future<List<DepartmentOption>> loadDepartments(AdminUser actor) async => const [];
+  Future<List<DepartmentOption>> loadDepartments(AdminUser actor) async =>
+      const [];
 
   @override
   Future<void> approveStudent({
@@ -150,6 +179,14 @@ class MockPendingAccountRepository implements PendingAccountRepository {
     required int batchStartYear,
     required int batchEndYear,
     required String entryType,
+  }) async {}
+
+  @override
+  Future<void> approveAdvisor({
+    required PendingAccount account,
+    required String displayName,
+    required String departmentCode,
+    String? employeeCode,
   }) async {}
 
   @override

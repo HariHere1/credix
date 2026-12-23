@@ -2,12 +2,12 @@
 
 ## Purpose and status
 
-This specification describes the repository implementation and remaining external setup. The Flutter clients use Supabase when configured, with the local mock path preserved for demos. Migrations and live flows still need verification in a Supabase project; static analysis alone does not prove live readiness.
+This specification describes the repository implementation and remaining external setup. The Flutter clients use Supabase when configured, with the local mock path preserved for demos. Migrations are applied to the linked Supabase project; complete live-flow verification remains outstanding, and static analysis alone does not prove live readiness.
 
 ## Current implementation
 
-1. **Student/advisor client:** Flutter app launched from `lib/main.dart`. Supabase Auth/profile loading, private certificate upload/tracking, advisor review, points, and assigned roster reads use repositories. Without Supabase settings, demo sign-in/data remain available. Advisor export remains sample-only.
-2. **Admin client:** Flutter web app launched from `lib/main_admin.dart`. `GoRouter` guards routes using the admin session. Supabase credentials enable admin authentication, pending approvals, scoped dashboard/user/submission/audit reads, class-list import, and academic cycle/rule configuration. Announcements and system settings are unavailable.
+1. **Student/advisor client:** Flutter app launched from `lib/main.dart`. Supabase Auth/profile loading, private certificate upload/tracking, assigned FA display, advisor review, points, assigned roster reads, and the advisor XLSX export use repositories. Without Supabase settings, demo sign-in/data remain available. The live export and FA assignment flow still need runtime verification.
+2. **Admin client:** Flutter web app launched from `lib/main_admin.dart`. `GoRouter` guards routes using the admin session. Supabase credentials enable admin authentication, pending approvals, scoped dashboard/user/submission/audit reads, class-list import, direct student-to-FA assignment management, and academic cycle/rule configuration. Announcements and system settings are unavailable.
 3. **Shared presentation:** Theme, typography, spacing, and reusable widgets live under `lib/theme/` and `lib/widgets/`.
 4. **Backend:** timestamped migrations under `supabase/migrations/` define schema/RLS, identity provisioning, validated submission, review/points, scoped read models, academic settings, admin APIs, and safe external-service queues. Apply and verify them in Supabase before live use.
 
@@ -18,19 +18,20 @@ This specification describes the repository implementation and remaining externa
 - Use Supabase Auth for identity and load the associated profile before granting app access. Student/advisor routing uses the profile role and status; client role selection is only a sign-in hint and never grants permissions.
 - Keep new accounts pending until a trusted roster/provisioning workflow assigns role, active status, department, entry type, and (for advisors) student assignments.
 - Never allow a client to assign its own role, activate an account, select its authoritative advisor scope, or write admin memberships.
-- **Pilot contract (T-003):** Supabase Auth creates a pending profile when someone registers with their college email. The authenticated admin panel lists pending accounts. A named faculty department admin checks the email and official details, then approves the student with department, student ID, cohort years and entry type. The admin-only approval RPC creates the roster entry and student record and activates the profile atomically; decline suspends the account and records the reason. Direct role/status writes remain unavailable to clients. The first faculty admin is bootstrapped once through the trusted Supabase SQL editor, as documented in `supabase/README.md`.
+- **Pilot contract (T-003):** Supabase Auth creates a pending profile when someone registers with their college email. The authenticated admin panel lists pending accounts. A named faculty department admin checks the email and official details, then chooses Student or Faculty Advisor. Student approval requires department, student ID, cohort years and entry type; faculty-advisor approval requires department and accepts an optional employee code. The admin-only approval RPC creates the role-specific record and activates the profile atomically; decline suspends the account and records the reason. Direct role/status writes remain unavailable to clients. The first faculty admin is bootstrapped once through the trusted Supabase SQL editor, as documented in `supabase/README.md`.
 
 ### Student claims
 
 - Validate supported file types and size before upload; backend Storage policy is the final authorization boundary.
 - Upload to the private `certificates` bucket under `<authenticated-user-uuid>/<unique-object-name>`.
-- Create certificate metadata only for the authenticated student and active academic cycle, using the object path returned by the upload flow.
+- Create certificate metadata only for the authenticated student and the active academic cycle mapped to that student's cohort, using the object path returned by the upload flow.
 - Display backend status and review feedback. Prevent local UI state from being presented as a persisted decision.
 - Use an immutable UUID-scoped object path as the retry key. Exact retries are idempotent; changing metadata while reusing the path is rejected.
 
 ### Review and points
 
 - Load advisor work only within active assignments; admin access must follow department scope and role.
+- Assign students to an active FA in the same department through an audited admin RPC. The student-facing app displays the current assignment, and advisor queue/file access follows that relationship.
 - Submit decisions through `review_certificate`, with an explicit reason and active activity rule for approvals/corrections.
 - Render point totals from the ledger or a server-side aggregate. Do not calculate authoritative awards solely in the client.
 - Preserve the database transaction's atomic update of certificate status, point award, review decision, and audit event.
@@ -46,7 +47,7 @@ This specification describes the repository implementation and remaining externa
 ### OCR, exports, and portal sync
 
 - The safe baseline records a screening job but leaves it waiting for a provider. All claims require advisor review. Activation requires an approved provider, retention policy, and credentials; extraction results are service-role-only and cannot award points.
-- Student/advisor export remains sample-only. Admin dashboard/user/submission/audit reads are scoped and paginated.
+- Advisor XLSX export uses the scoped, paginated roster. Runtime file-save verification remains pending. The admin dashboard eligibility export still uses demo data. Admin dashboard/user/submission/audit reads are scoped and paginated.
 - Approved awards create a durable portal outbox row. Sending requires portal API documentation, an owner, field mapping, credentials, and an idempotency contract.
 
 ## Suggested delivery sequence

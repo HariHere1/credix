@@ -11,10 +11,9 @@ import 'review_queue_tab.dart';
 import 'students_tab.dart';
 
 class AdvisorShell extends StatefulWidget {
-  const AdvisorShell({super.key, this.onSignOut, this.showDemoDataNotice = false, this.advisor = kMockAdvisor});
+  const AdvisorShell({super.key, this.onSignOut, this.advisor = kMockAdvisor});
 
   final Future<void> Function()? onSignOut;
-  final bool showDemoDataNotice;
   final Advisor advisor;
 
   @override
@@ -23,14 +22,23 @@ class AdvisorShell extends StatefulWidget {
 
 class _AdvisorShellState extends State<AdvisorShell> {
   int _selectedIndex = 0;
+  int _queueRevision = 0;
+  int _studentsRevision = 0;
 
-  void _refreshQueue() => setState(() {});
+  void _refreshQueue() {
+    setState(() {
+      _queueRevision++;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      ReviewQueueTab(onQueueChanged: _refreshQueue),
-      StudentsTab(),
+      ReviewQueueTab(
+        key: ValueKey('queue-$_queueRevision'),
+        onQueueChanged: _refreshQueue,
+      ),
+      StudentsTab(key: ValueKey('students-$_studentsRevision')),
       ExportTab(onOpenQueue: () => setState(() => _selectedIndex = 0)),
       AdvisorAccountTab(
         onSignOut: widget.onSignOut,
@@ -40,12 +48,7 @@ class _AdvisorShellState extends State<AdvisorShell> {
     ];
 
     return Scaffold(
-      body: Column(
-        children: [
-          if (widget.showDemoDataNotice) const _DemoDataNotice(),
-          Expanded(child: IndexedStack(index: _selectedIndex, children: tabs)),
-        ],
-      ),
+      body: IndexedStack(index: _selectedIndex, children: tabs),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -56,7 +59,11 @@ class _AdvisorShellState extends State<AdvisorShell> {
           child: NavigationBar(
             height: AppSpacing.bottomNavigationHeight,
             selectedIndex: _selectedIndex,
-            onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+            onDestinationSelected: (i) => setState(() {
+              _selectedIndex = i;
+              if (i == 0) _queueRevision++;
+              if (i == 1) _studentsRevision++;
+            }),
             destinations: [
               NavigationDestination(
                 icon: Icon(Icons.rate_review_outlined),
@@ -84,20 +91,4 @@ class _AdvisorShellState extends State<AdvisorShell> {
       ),
     );
   }
-}
-
-class _DemoDataNotice extends StatelessWidget {
-  const _DemoDataNotice();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        color: AppColors.accentSoft,
-        child: Text(
-          'Review queue and student roster use live data. Analytics and export still use sample data.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: AppColors.accent),
-        ),
-      );
 }

@@ -75,18 +75,31 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
     if (details == null) return;
     setState(() => _busy.add(account.userId));
     try {
-      await widget.repository.approveStudent(
-        account: account,
-        displayName: details.displayName,
-        departmentCode: details.departmentCode,
-        rollNumber: details.rollNumber,
-        batchStartYear: details.batchStartYear,
-        batchEndYear: details.batchEndYear,
-        entryType: details.entryType,
-      );
+      if (details.role == _ApprovalRole.student) {
+        await widget.repository.approveStudent(
+          account: account,
+          displayName: details.displayName,
+          departmentCode: details.departmentCode,
+          rollNumber: details.rollNumber!,
+          batchStartYear: details.batchStartYear!,
+          batchEndYear: details.batchEndYear!,
+          entryType: details.entryType!,
+        );
+      } else {
+        await widget.repository.approveAdvisor(
+          account: account,
+          displayName: details.displayName,
+          departmentCode: details.departmentCode,
+          employeeCode: details.employeeCode,
+        );
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${account.email} approved as a student.')),
+        SnackBar(
+          content: Text(
+            '${account.email} approved as ${details.role.confirmationLabel}.',
+          ),
+        ),
       );
       await _load();
     } catch (error) {
@@ -131,13 +144,18 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Pending approvals',
-                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.w700)),
-                SizedBox(height: 5),
-                Text('Review new account registrations before granting access.',
-                    style: TextStyle(color: AdminColors.muted, fontSize: 13)),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Pending approvals',
+                        style: TextStyle(
+                            fontSize: 27, fontWeight: FontWeight.w700)),
+                    SizedBox(height: 5),
+                    Text(
+                        'Review new account registrations before granting access.',
+                        style:
+                            TextStyle(color: AdminColors.muted, fontSize: 13)),
+                  ]),
             ),
             IconButton(
               tooltip: 'Refresh requests',
@@ -149,7 +167,8 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
           if (widget.actor.isDemo)
             const _Notice(
               icon: Icons.cloud_off_outlined,
-              text: 'Demo mode is active. Connect this admin panel to Supabase to view real registrations.',
+              text:
+                  'Demo mode is active. Connect this admin panel to Supabase to view real registrations.',
             )
           else if (_loading)
             const Center(
@@ -159,7 +178,8 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
           else if (_error != null)
             AdminCard(
               child: Column(children: [
-                const Icon(Icons.error_outline, color: AdminColors.red, size: 32),
+                const Icon(Icons.error_outline,
+                    color: AdminColors.red, size: 32),
                 const SizedBox(height: 8),
                 Text(_error!, textAlign: TextAlign.center),
                 TextButton(onPressed: _load, child: const Text('Try again')),
@@ -187,15 +207,19 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(account.displayName,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 15)),
               const SizedBox(height: 3),
               Text(account.email,
-                  style: const TextStyle(color: AdminColors.muted, fontSize: 13)),
+                  style:
+                      const TextStyle(color: AdminColors.muted, fontSize: 13)),
               const SizedBox(height: 6),
               Text('Registered ${_dateLabel(account.requestedAt)}',
-                  style: const TextStyle(color: AdminColors.muted, fontSize: 11)),
+                  style:
+                      const TextStyle(color: AdminColors.muted, fontSize: 11)),
             ]),
           ),
           const SizedBox(width: 12),
@@ -212,7 +236,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.check_rounded, size: 18),
-            label: const Text('Approve'),
+            label: const Text('Approve as…'),
           ),
         ]),
       ),
@@ -225,20 +249,34 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
 
 class _ApprovalDetails {
   const _ApprovalDetails({
+    required this.role,
     required this.displayName,
     required this.departmentCode,
-    required this.rollNumber,
-    required this.batchStartYear,
-    required this.batchEndYear,
-    required this.entryType,
+    this.rollNumber,
+    this.batchStartYear,
+    this.batchEndYear,
+    this.entryType,
+    this.employeeCode,
   });
 
+  final _ApprovalRole role;
   final String departmentCode;
   final String displayName;
-  final String rollNumber;
-  final int batchStartYear;
-  final int batchEndYear;
-  final String entryType;
+  final String? rollNumber;
+  final int? batchStartYear;
+  final int? batchEndYear;
+  final String? entryType;
+  final String? employeeCode;
+}
+
+enum _ApprovalRole {
+  student('Student', 'a student'),
+  facultyAdvisor('Faculty Advisor (FA)', 'a faculty advisor');
+
+  const _ApprovalRole(this.label, this.confirmationLabel);
+
+  final String label;
+  final String confirmationLabel;
 }
 
 class _ApprovalDialog extends StatefulWidget {
@@ -252,12 +290,15 @@ class _ApprovalDialog extends StatefulWidget {
 
 class _ApprovalDialogState extends State<_ApprovalDialog> {
   final _formKey = GlobalKey<FormState>();
-  late final _displayName = TextEditingController(text: widget.account.displayName);
+  late final _displayName =
+      TextEditingController(text: widget.account.displayName);
   final _rollNumber = TextEditingController();
   final _startYear = TextEditingController();
   final _endYear = TextEditingController();
+  final _employeeCode = TextEditingController();
   String? _departmentCode;
   String _entryType = 'regular';
+  _ApprovalRole _role = _ApprovalRole.student;
 
   @override
   void initState() {
@@ -273,23 +314,39 @@ class _ApprovalDialogState extends State<_ApprovalDialog> {
     _rollNumber.dispose();
     _startYear.dispose();
     _endYear.dispose();
+    _employeeCode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Approve student account'),
+        title: const Text('Approve account'),
         content: SizedBox(
           width: 440,
           child: Form(
             key: _formKey,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Enter the student details from the official class list.'),
+                const Text(
+                    'Verify the account role and details before activation.'),
                 const SizedBox(height: 16),
+                DropdownButtonFormField<_ApprovalRole>(
+                  initialValue: _role,
+                  decoration: const InputDecoration(labelText: 'Account type'),
+                  items: _ApprovalRole.values
+                      .map((role) => DropdownMenuItem(
+                            value: role,
+                            child: Text(role.label),
+                          ))
+                      .toList(),
+                  onChanged: (role) {
+                    if (role != null) setState(() => _role = role);
+                  },
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _displayName,
-                  decoration: const InputDecoration(labelText: 'Official student name'),
+                  decoration: const InputDecoration(labelText: 'Official name'),
                   validator: (value) => value == null || value.trim().isEmpty
                       ? 'Enter the official name.'
                       : null,
@@ -297,7 +354,8 @@ class _ApprovalDialogState extends State<_ApprovalDialog> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _departmentCode,
-                  decoration: const InputDecoration(labelText: 'Class / department'),
+                  decoration:
+                      const InputDecoration(labelText: 'Class / department'),
                   items: widget.departments
                       .map((d) => DropdownMenuItem(
                             value: d.code,
@@ -305,73 +363,101 @@ class _ApprovalDialogState extends State<_ApprovalDialog> {
                           ))
                       .toList(),
                   onChanged: (value) => setState(() => _departmentCode = value),
-                  validator: (value) => value == null ? 'Select a class.' : null,
+                  validator: (value) =>
+                      value == null ? 'Select a class.' : null,
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: _rollNumber,
-                  decoration: const InputDecoration(labelText: 'Student ID / roll number'),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter the official student ID.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _startYear,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Batch start year'),
-                      validator: _validateStartYear,
+                if (_role == _ApprovalRole.student) ...[
+                  TextFormField(
+                    controller: _rollNumber,
+                    decoration: const InputDecoration(
+                        labelText: 'Student ID / roll number'),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter the official student ID.'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _startYear,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                            labelText: 'Batch start year'),
+                        validator: _validateStartYear,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _endYear,
+                        keyboardType: TextInputType.number,
+                        decoration:
+                            const InputDecoration(labelText: 'Batch end year'),
+                        validator: _validateYear,
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: _entryType,
+                    decoration: const InputDecoration(labelText: 'Entry type'),
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'regular', child: Text('Regular')),
+                      DropdownMenuItem(
+                          value: 'lateral', child: Text('Lateral entry')),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _entryType = value ?? 'regular'),
+                  ),
+                ] else
+                  TextFormField(
+                    controller: _employeeCode,
+                    decoration: const InputDecoration(
+                      labelText: 'Faculty / employee code (optional)',
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _endYear,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Batch end year'),
-                      validator: _validateYear,
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _entryType,
-                  decoration: const InputDecoration(labelText: 'Entry type'),
-                  items: const [
-                    DropdownMenuItem(value: 'regular', child: Text('Regular')),
-                    DropdownMenuItem(value: 'lateral', child: Text('Lateral entry')),
-                  ],
-                  onChanged: (value) => setState(() => _entryType = value ?? 'regular'),
-                ),
               ]),
             ),
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
               if (_formKey.currentState?.validate() != true) return;
-              final start = int.parse(_startYear.text.trim());
-              final end = int.parse(_endYear.text.trim());
-              if (end < start) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Batch end year must follow start year.')),
-                );
-                return;
+              int? start;
+              int? end;
+              if (_role == _ApprovalRole.student) {
+                start = int.parse(_startYear.text.trim());
+                end = int.parse(_endYear.text.trim());
+                if (end < start) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content:
+                            Text('Batch end year must follow start year.')),
+                  );
+                  return;
+                }
               }
               Navigator.pop(
                 context,
                 _ApprovalDetails(
+                  role: _role,
                   displayName: _displayName.text.trim(),
                   departmentCode: _departmentCode!,
-                  rollNumber: _rollNumber.text.trim(),
-                  batchStartYear: start,
-                  batchEndYear: end,
-                  entryType: _entryType,
+                  rollNumber: _role == _ApprovalRole.student
+                      ? _rollNumber.text.trim()
+                      : null,
+                  batchStartYear: _role == _ApprovalRole.student ? start : null,
+                  batchEndYear: _role == _ApprovalRole.student ? end : null,
+                  entryType: _role == _ApprovalRole.student ? _entryType : null,
+                  employeeCode: _role == _ApprovalRole.facultyAdvisor
+                      ? _employeeCode.text.trim()
+                      : null,
                 ),
               );
             },
@@ -382,7 +468,8 @@ class _ApprovalDialogState extends State<_ApprovalDialog> {
 
   String? _validateYear(String? value) {
     final year = int.tryParse(value?.trim() ?? '');
-    if (year == null || year < 2000 || year > 2205) return 'Enter a valid year.';
+    if (year == null || year < 2000 || year > 2205)
+      return 'Enter a valid year.';
     return null;
   }
 
@@ -422,7 +509,8 @@ class _RejectDialogState extends State<_RejectDialog> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
               if (_reason.text.trim().isEmpty) return;
@@ -446,7 +534,8 @@ class _Notice extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 34, color: AdminColors.muted),
             const SizedBox(height: 10),
-            Text(text, textAlign: TextAlign.center,
+            Text(text,
+                textAlign: TextAlign.center,
                 style: const TextStyle(color: AdminColors.muted)),
           ]),
         ),

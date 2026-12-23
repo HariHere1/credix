@@ -36,7 +36,9 @@ class _StudentsTabState extends State<StudentsTab> {
 
   Future<void> _reloadLiveRoster() async {
     if (_repository == null) return;
-    setState(() => _liveRoster = _repository.advisorRoster());
+    setState(() {
+      _liveRoster = _repository.advisorRoster();
+    });
     try {
       await _liveRoster;
     } catch (_) {
@@ -192,7 +194,7 @@ class _StudentsTabState extends State<StudentsTab> {
                       decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search name or roll number'),
                     ),
                     const SizedBox(height: 10),
-                    Wrap(spacing: 8, children: [
+                    SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
                       for (final filter in filters)
                         ChoiceChip(
                           label: Text('$filter ${all.where((row) {
@@ -208,12 +210,12 @@ class _StudentsTabState extends State<StudentsTab> {
                           selected: _filter == filter,
                           onSelected: (_) => setState(() => _filter = filter),
                         ),
-                    ]),
+                    ])),
                     const SizedBox(height: 8),
                     if (filtered.isEmpty)
                       const EmptyState(icon: Icons.person_search_rounded, title: 'No students found', subtitle: 'There are no assigned students in this view.')
                     else ...[
-                      SectionHeader(title: 'Assigned students', trailing: Text('${matching.length} students')),
+                      SectionHeader(title: 'Assigned students', trailing: Text('${filtered.length} ${filtered.length == 1 ? 'student' : 'students'}')),
                       const SizedBox(height: 8),
                       ...filtered.map(_liveStudentCard),
                     ],
@@ -230,13 +232,31 @@ class _StudentsTabState extends State<StudentsTab> {
     final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
     return Card(
       child: ListTile(
-        title: Text(row['display_name'] as String? ?? 'Student'),
-        subtitle: Text('${row['roll_number'] ?? ''} · ${row['department'] ?? ''}\n${row['entry_type'] ?? ''} · ${row['batch_start_year'] ?? ''}-${row['batch_end_year'] ?? ''}'),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.cardPadding,
+          vertical: AppSpacing.xs,
+        ),
+        title: Text(
+          row['display_name'] as String? ?? 'Student',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          '${row['roll_number'] ?? ''} · ${row['department'] ?? ''}\n${row['entry_type'] ?? ''} · ${row['batch_start_year'] ?? ''}-${row['batch_end_year'] ?? ''}',
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
         isThreeLine: true,
-        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('$points / $cap pts', style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text(cap > 0 && points >= cap ? 'Eligible' : 'In progress', style: const TextStyle(fontSize: 11)),
-        ]),
+        trailing: SizedBox(
+          width: 82,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text('$points / $cap pts', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(cap <= 0 ? 'Cycle unavailable' : points == 0 ? 'Not started' : points >= cap ? 'Eligible' : 'In progress',
+              maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
+              style: TextStyle(color: points >= cap && cap > 0 ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 11)),
+          ]),
+        ),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => LiveAdvisorStudentDetailScreen(
             studentId: row['student_user_id'] as String,
@@ -329,6 +349,18 @@ class _StudentsTabState extends State<StudentsTab> {
   }
 }
 
+String _advisorDate(dynamic value) {
+  final raw = value?.toString() ?? '';
+  final date = DateTime.tryParse(raw);
+  if (date == null) return raw.isEmpty ? 'Date unavailable' : raw;
+  final local = date.toLocal();
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  return '${local.day} ${months[local.month - 1]} ${local.year}';
+}
+
 class LiveAdvisorStudentDetailScreen extends StatelessWidget {
   const LiveAdvisorStudentDetailScreen({
     required this.studentId,
@@ -357,6 +389,11 @@ class LiveAdvisorStudentDetailScreen extends StatelessWidget {
             final detail = snapshot.data ?? const <String, dynamic>{};
             final groups = (detail['groups'] as List<dynamic>?) ?? const [];
             final submissions = (detail['recent_submissions'] as List<dynamic>?) ?? const [];
+            final points = (detail['points'] as num?)?.toInt() ?? 0;
+            final totalCap = (detail['total_cap'] as num?)?.toInt() ?? 0;
+            final progress = totalCap <= 0
+                ? 0.0
+                : (points / totalCap).clamp(0.0, 1.0);
             return ListView(padding: EdgeInsets.all(AppSpacing.pagePadding), children: [
               Card(child: Padding(
                 padding: const EdgeInsets.all(18),
@@ -366,7 +403,17 @@ class LiveAdvisorStudentDetailScreen extends StatelessWidget {
                   Text('${detail['roll_number'] ?? ''} · ${detail['department'] ?? ''}'),
                   Text('${detail['entry_type'] ?? ''} · ${detail['batch_start_year'] ?? ''}-${detail['batch_end_year'] ?? ''}'),
                   const SizedBox(height: 14),
-                  Text('${detail['points'] ?? 0} / ${detail['total_cap'] ?? 0} points', style: Theme.of(context).textTheme.titleLarge),
+                  Text('$points / $totalCap points', style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 8,
+                      backgroundColor: AppColors.surfaceVariant,
+                      color: AppColors.accent,
+                    ),
+                  ),
                 ]),
               )),
               const SizedBox(height: 14),
@@ -395,7 +442,7 @@ class LiveAdvisorStudentDetailScreen extends StatelessWidget {
                     final item = Map<String, dynamic>.from(value as Map);
                     return Card(child: ListTile(
                       title: Text(item['title'] as String? ?? 'Activity'),
-                      subtitle: Text(item['created_at'] as String? ?? ''),
+                      subtitle: Text(_advisorDate(item['created_at'])),
                       trailing: Text('${item['points_awarded'] ?? 0} pts'),
                     ));
                   }),

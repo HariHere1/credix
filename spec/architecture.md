@@ -92,7 +92,7 @@ The SQL migration models departments, profiles, students, advisors, admin member
 
 ## Current integration boundary
 
-The student/advisor app has an Auth/profile repository and session gate when Supabase settings are supplied; without settings it uses the demo auth adapter. Live claim upload/tracking, advisor review, student points, advisor roster, and the scoped admin dashboard/directory/submission/rule/cycle/audit views use Supabase adapters. Advisor export remains mock. OCR and portal queues are waiting-only; SQL contracts alone do not activate an external provider or send portal data. Migrations have not been applied or exercised from this workspace.
+The student/advisor app has an Auth/profile repository and session gate when Supabase settings are supplied; without settings it uses the demo auth adapter. Live claim upload/tracking, assigned FA visibility, advisor review, student points, advisor roster and XLSX export, and the scoped admin dashboard/directory/submission/rule/cycle/audit views use Supabase adapters. Advisor export and FA assignment runtime verification remain pending. OCR and portal queues are waiting-only; SQL contracts alone do not activate an external provider or send portal data. All ten migrations through `202612220001` are applied to the linked Supabase project. Complete live workflow verification remains outstanding.
 
 ## Proposed production connection
 

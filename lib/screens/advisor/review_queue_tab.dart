@@ -35,8 +35,14 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
 
   Future<void> _reloadLiveQueue() async {
     if (_repository == null) return;
-    setState(() => _liveQueue = _repository.advisorReviewQueue());
-    await _liveQueue;
+    setState(() {
+      _liveQueue = _repository.advisorReviewQueue();
+    });
+    try {
+      await _liveQueue;
+    } catch (_) {
+      // FutureBuilder shows the error and retry action.
+    }
   }
 
   List<Certificate> get _activeItems => kMockCertificates.where((certificate) =>
@@ -149,7 +155,19 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
                   children: [
                     ScreenHeader(title: 'Review queue'),
                     const SizedBox(height: 10),
-                    Text('${records.length} waiting · $flagged flagged', style: TextStyle(color: AppColors.textSecondary)),
+                    Row(children: [
+                      Expanded(
+                        child: Text(
+                          '${records.length} waiting · $flagged flagged',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Refresh review queue',
+                        onPressed: _reloadLiveQueue,
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
+                    ]),
                     const SizedBox(height: 10),
                     Align(alignment: Alignment.centerLeft, child: ChoiceChip(
                       label: Text(_filter == 'Flagged' ? 'Flagged $flagged' : 'All ${records.length}'),
@@ -180,7 +198,7 @@ class _ReviewQueueTabState extends State<ReviewQueueTab> {
         title: Text(record.studentName, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('${record.rollNumber} · ${certificate.title}\n${certificate.activityType} · ${certificate.uploadDate}${flagged ? '\nFlagged: ${certificate.flagReason ?? 'Review needed'}' : ''}'),
+          child: Text('${record.rollNumber} • ${certificate.title}\n${certificate.activityType} • ${_formatDate(certificate.uploadDate)}${flagged ? '\nFlagged: ${certificate.flagReason ?? 'Review needed'}' : ''}'),
         ),
         isThreeLine: true,
         trailing: Icon(flagged ? Icons.flag_outlined : Icons.chevron_right, color: flagged ? AppColors.error : null),

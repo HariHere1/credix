@@ -130,7 +130,6 @@ class _IdentityGateState extends State<IdentityGate> {
                   password: '',
                 ),
           onSignOut: widget.repository.signOut,
-          showDemoDataNotice: !account.isDemo,
         ),
       _ => _IdentityMessageScreen(
           title: 'This account uses a different workspace',

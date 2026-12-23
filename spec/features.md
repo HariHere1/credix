@@ -10,7 +10,7 @@ This document records the intended product behavior and distinguishes it from th
 - View overall and Group I/II/III point totals and progress toward the applicable limits.
 - Manage account information and sign out.
 
-**Current state:** Supabase Auth and pending-account handling use the identity repository. With Supabase configured and migrations applied, students can upload a private certificate, track database status/review feedback, and view current-cycle ledger totals. Without configuration, the sample sign-in/data remain available. Profile editing and downloadable reports are not connected.
+**Current state:** Supabase Auth and pending-account handling use the identity repository. With Supabase configured and migrations applied, students can upload a private certificate, track database status/review feedback, view current-cycle ledger totals, and see their assigned FA or guidance to request an assignment. Without configuration, the sample sign-in/data remain available. Profile editing and downloadable reports are not connected.
 
 ## Advisor
 
@@ -19,7 +19,7 @@ This document records the intended product behavior and distinguishes it from th
 - Browse student records and individual point summaries.
 - Export student/point information to an Excel-compatible file and simulate academic portal sync.
 
-**Current state:** With Supabase configured, advisors see their assigned claims and student roster, can inspect private certificate files, and can approve/correct/reject through the audited review RPC. Points and roster detail come from scoped backend reads. Analytics/export remain sample-only. Every claim waits for advisor review; screening and portal sending are not active.
+**Current state:** With Supabase configured, advisors see their assigned claims and student roster, can inspect private certificate files, and can approve/correct/reject through the audited review RPC. Points and roster detail come from scoped backend reads. Advisor analytics and XLSX roster export now use the paginated, assignment-scoped roster; runtime export verification remains pending. Every claim waits for advisor review; screening and portal sending are not active.
 
 ## Administration
 
@@ -27,7 +27,7 @@ This document records the intended product behavior and distinguishes it from th
 - Navigate user, submission, rulebook, audit, reporting, detection-settings, announcement, academic-year, and system-settings areas.
 - Support super-admin, department-admin, and read-only auditor roles.
 
-**Current state:** The separate admin Flutter Web app uses Supabase administrator sign-in and pending-registration approval. When configured and migrated, the dashboard, active account directory and roster import, submissions, activity rules, academic cycles, audit log, and portal-sync queue use scoped backend APIs. Announcements and system settings are unavailable. Auditors are read-only.
+**Current state:** The separate admin Flutter Web app uses Supabase administrator sign-in and pending-registration approval. When configured and migrated, the dashboard, active account directory and roster import, student-to-FA assignment management, submissions, activity rules, academic cycles, audit log, and portal-sync queue use scoped backend APIs. Announcements and system settings are unavailable. Auditors are read-only. T-016's migration is applied; live assignment and scope verification remains pending.
 
 ## Automated screening
 

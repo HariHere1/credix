@@ -33,6 +33,21 @@ class SupabaseAdminRepository {
         'p_offset': offset,
       }));
 
+  Future<Map<String, dynamic>> studentAdvisorOptions(String studentUserId) async =>
+      _map(await _client.rpc('admin_student_advisor_options', params: {
+        'p_student_user_id': studentUserId,
+      }));
+
+  Future<void> setStudentAdvisor({
+    required String studentUserId,
+    required String? advisorUserId,
+  }) async {
+    await _client.rpc('admin_set_student_advisor', params: {
+      'p_student_user_id': studentUserId,
+      'p_advisor_user_id': advisorUserId,
+    });
+  }
+
   Future<Map<String, dynamic>> submissions({
     String? status,
     int limit = 100,
@@ -69,16 +84,20 @@ class SupabaseAdminRepository {
     required String name,
     required DateTime startsOn,
     required DateTime endsOn,
+    required int batchStartYear,
+    required int batchEndYear,
     required bool active,
     int regularTotalCap = 120,
     int regularGroupCap = 40,
     int lateralTotalCap = 90,
     int lateralGroupCap = 30,
-  }) async => _map(await _client.rpc('admin_set_academic_cycle', params: {
+  }) async => _map(await _client.rpc('admin_set_cohort_academic_cycle', params: {
         'p_cycle_id': id,
         'p_name': name,
         'p_starts_on': _date(startsOn),
         'p_ends_on': _date(endsOn),
+        'p_batch_start_year': batchStartYear,
+        'p_batch_end_year': batchEndYear,
         'p_is_active': active,
         'p_regular_total_cap': regularTotalCap,
         'p_regular_group_cap': regularGroupCap,

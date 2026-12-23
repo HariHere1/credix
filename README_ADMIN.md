@@ -1,6 +1,6 @@
 # Credix Admin Panel
 
-The admin panel is a separate Flutter Web entry point for super admins, department admins and read-only auditors. Without Supabase settings it retains the demo login and mock data. With the Supabase URL and publishable key configured and migrations applied, it uses scoped live data for the dashboard, people directory, submissions, activity rules, academic cycles, audit log, and portal-sync queue. Unsupported announcement and system-setting workflows are unavailable instead of showing editable sample records.
+The admin panel is a separate Flutter Web entry point for super admins, department admins and read-only auditors. Without Supabase settings it retains the demo login and mock data. With the Supabase URL and publishable key configured and migrations applied, it uses scoped live data for the dashboard, people directory, student-to-FA assignments, submissions, activity rules, academic cycles, audit log, and portal-sync queue. Unsupported announcement and system-setting workflows are unavailable instead of showing editable sample records.
 
 To run the live admin app, apply the Supabase migrations, create the faculty Auth account, and bootstrap it as a department admin using the instructions in [`supabase/README.md`](supabase/README.md). Add the real academic cycle dates and point rules in **Academic Year** and **Rulebook** before students submit certificates.
 
@@ -16,9 +16,11 @@ flutter run -d web-server --web-hostname 127.0.0.1 --web-port 7357 -t lib/main_a
 
 Then open `http://127.0.0.1:7357/` in Zen Browser.
 
-After a student registers, open **Pending Approvals**. Check the student's email and enter the official student ID, department/class and cohort details before approving. Declining requires a reason and suspends the pending account. Never put a service-role key in the Flutter app.
+After a student or faculty advisor registers, open **Pending Approvals**. Check the email and choose the correct account type. Student approval requires the official student ID, department/class and cohort details. Faculty-advisor approval requires a department and accepts an optional employee code. Declining requires a reason and suspends the pending account. Never put a service-role key in the Flutter app.
 
 In **Users**, an authorized admin can import a CSV or XLSX class list using the trusted roster operation. Required columns are `email`, `display_name`, and `role`. Student rows also require `department_code`, `roll_number`, `batch_start_year`, `batch_end_year`, and `entry_type`; advisor/admin-specific columns are documented in the Supabase runbook. The database checks department scope and logs role changes. Auditors can read scoped information but cannot import or change academic settings.
+
+Once a student and FA are active, use **Manage Faculty Advisor** on the student row to assign, change or remove the relationship. Only active FAs in that student's department are offered. Pending certificates from assigned students appear in the FA's review queue; the student certificate screen also shows the current FA. Existing class lists can still set assignments with the `advisor_email` column. These controls require migration `202612220001_student_advisor_assignment_management.sql` to be applied.
 
 Certificate screening and academic-portal sending are not active. New claims always wait for advisor review. Point awards create a portal-sync queue record that remains in `waiting_configuration` until the institution supplies an approved portal connection.
 

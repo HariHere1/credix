@@ -24,6 +24,8 @@ class CertificatesTab extends StatefulWidget {
 class _CertificatesTabState extends State<CertificatesTab> {
   String _filter = 'All';
   List<Certificate>? _liveCertificates;
+  Map<String, dynamic>? _assignedAdvisor;
+  bool _advisorLookupSucceeded = false;
   Object? _loadError;
   bool _loading = false;
   final _repository = SupabaseConfig.isConfigured
@@ -44,7 +46,21 @@ class _CertificatesTabState extends State<CertificatesTab> {
     });
     try {
       final records = await _repository.studentCertificates();
-      if (mounted) setState(() => _liveCertificates = records);
+      Map<String, dynamic>? assignedAdvisor;
+      var advisorLookupSucceeded = false;
+      try {
+        assignedAdvisor = await _repository.studentAssignedAdvisor();
+        advisorLookupSucceeded = true;
+      } catch (_) {
+        // Certificate history remains usable if the assignment lookup fails.
+      }
+      if (mounted) {
+        setState(() {
+          _liveCertificates = records;
+          _assignedAdvisor = assignedAdvisor;
+          _advisorLookupSucceeded = advisorLookupSucceeded;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _loadError = error);
     } finally {
@@ -112,6 +128,10 @@ class _CertificatesTabState extends State<CertificatesTab> {
               ),
               children: [
                 ScreenHeader(title: 'Certificates'),
+                if (_repository != null && _advisorLookupSucceeded) ...[
+                  _advisorCard(),
+                  SizedBox(height: AppSpacing.md),
+                ],
                 if (attention.isNotEmpty) ...[
                   _attentionBanner(attention.length),
                   SizedBox(height: AppSpacing.md),
@@ -159,6 +179,52 @@ class _CertificatesTabState extends State<CertificatesTab> {
         icon: Icon(Icons.add),
         label: Text('Upload Certificate'),
       ),
+    );
+  }
+
+  Widget _advisorCard() {
+    final assignment = _assignedAdvisor;
+    final assigned = assignment?['assigned'] == true;
+    final advisor = assignment?['advisor'] is Map
+        ? Map<String, dynamic>.from(assignment!['advisor'] as Map)
+        : const <String, dynamic>{};
+    final name = advisor['display_name'] as String?;
+    final email = advisor['email'] as String?;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(
+          assigned ? Icons.support_agent_rounded : Icons.person_search_rounded,
+          color: AppColors.accent,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              assigned ? 'Your Faculty Advisor' : 'No Faculty Advisor assigned',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              assigned
+                  ? [if (name?.isNotEmpty == true) name, if (email?.isNotEmpty == true) email]
+                      .join('\n')
+                  : 'Ask your department administrator to link your account to an FA. Your pending certificates will appear in their review queue after assignment.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 

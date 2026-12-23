@@ -65,6 +65,9 @@ class SupabaseCredixRepository {
     return rows.map((row) => _certificate(_map(row))).toList();
   }
 
+  Future<Map<String, dynamic>> studentAssignedAdvisor() async =>
+      _map(await _client.rpc('student_assigned_advisor'));
+
   Future<void> uploadAndSubmit({
     required PlatformFile file,
     required String objectPath,

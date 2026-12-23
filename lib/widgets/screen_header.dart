@@ -46,7 +46,7 @@ class ScreenHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No new notifications (mock).'))),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No new notifications.'))),
             icon: Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 23),
             padding: EdgeInsets.zero,
             constraints: BoxConstraints(minWidth: 48, minHeight: 48),

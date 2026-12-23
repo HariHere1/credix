@@ -33,6 +33,8 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Rules file
+.Rules set.pdf
 # Local Supabase settings used by the student and admin launch scripts.
 /supabase.local.json
 

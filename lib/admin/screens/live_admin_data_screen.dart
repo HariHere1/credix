@@ -56,7 +56,9 @@ class _LiveAdminDataScreenState extends State<LiveAdminDataScreen> {
       {'rows': await _repository.academicCycles()};
 
   Future<void> _reload() async {
-    setState(() => _data = _load());
+    setState(() {
+      _data = _load();
+    });
     try {
       await _data;
     } catch (_) {
@@ -142,7 +144,9 @@ class _LiveAdminDataScreenState extends State<LiveAdminDataScreen> {
           decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search people by name, email, or ID'),
           onChanged: (value) {
             _query = value;
-            setState(() => _data = _load());
+            setState(() {
+              _data = _load();
+            });
           },
         )),
         if (widget.user.role.canEdit) ...[
@@ -161,15 +165,121 @@ class _LiveAdminDataScreenState extends State<LiveAdminDataScreen> {
       const SizedBox(height: 8),
       if (rows.isEmpty) const AdminCard(child: Text('No students found in your access scope.')),
       for (final row in rows)
-        AdminCard(child: ListTile(
+        AdminCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ListTile(
           title: Text(row['display_name'] as String? ?? 'Account'),
           subtitle: Text('${row['account_role'] ?? ''}${row['admin_role'] == null ? '' : ' · ${row['admin_role']}'} · ${row['status'] ?? ''}\n${row['institutional_id'] ?? ''} · ${row['department'] ?? ''}\n${row['email'] ?? ''}${row['batch_start_year'] == null ? '' : ' · ${row['batch_start_year']}-${row['batch_end_year']}'}'),
           isThreeLine: true,
           trailing: row['account_role'] == 'student'
               ? Text('${row['points'] ?? 0} / ${row['total_cap'] ?? 0} pts')
               : null,
-        )),
+          ),
+          if (row['account_role'] == 'student')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+              child: Row(children: [
+                Expanded(
+                  child: Text(
+                    'Faculty Advisor: ${row['assigned_advisor_name'] as String? ?? 'Not assigned'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: AdminColors.muted),
+                  ),
+                ),
+                if (widget.user.role.canEdit)
+                  TextButton.icon(
+                    onPressed: () => _manageAdvisor(row),
+                    icon: const Icon(Icons.supervisor_account_outlined, size: 16),
+                    label: const Text('Manage FA'),
+                  ),
+              ]),
+            ),
+        ])),
     ]);
+  }
+
+  Future<void> _manageAdvisor(Map<String, dynamic> student) async {
+    final studentUserId = student['user_id'] as String?;
+    if (studentUserId == null) return;
+
+    try {
+      final assignment = await _repository.studentAdvisorOptions(studentUserId);
+      final advisors = ((assignment['advisors'] as List<dynamic>?) ?? const [])
+          .map((advisor) => Map<String, dynamic>.from(advisor as Map))
+          .toList();
+      final current = assignment['current_advisor'] is Map
+          ? Map<String, dynamic>.from(assignment['current_advisor'] as Map)
+          : const <String, dynamic>{};
+      final currentId = current['user_id'] as String?;
+      var selectedId = advisors.any((advisor) => advisor['user_id'] == currentId)
+          ? currentId!
+          : '';
+
+      final selected = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Manage Faculty Advisor'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Student: ${assignment['student_name'] ?? student['display_name'] ?? 'Student'}'),
+                if (current.isNotEmpty && current['active'] != true) ...[
+                  const SizedBox(height: 8),
+                  const Text('The current FA account is inactive. Choose an active FA or leave the student unassigned.'),
+                ],
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  value: selectedId,
+                  decoration: const InputDecoration(labelText: 'Faculty Advisor'),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('No advisor assigned')),
+                    for (final advisor in advisors)
+                      DropdownMenuItem(
+                        value: advisor['user_id'] as String,
+                        child: Text(
+                          '${advisor['display_name'] ?? 'Faculty Advisor'}${advisor['email'] == null ? '' : ' · ${advisor['email']}'}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) => setDialogState(() => selectedId = value ?? ''),
+                ),
+                if (advisors.isEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text('There are no active Faculty Advisors in this department yet.'),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, selectedId), child: const Text('Save assignment')),
+            ],
+          ),
+        ),
+      );
+      if (selected == null) return;
+
+      await _repository.setStudentAdvisor(
+        studentUserId: studentUserId,
+        advisorUserId: selected.isEmpty ? null : selected,
+      );
+      await _reload();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(selected.isEmpty
+              ? 'Faculty Advisor assignment removed.'
+              : 'Faculty Advisor assigned. Pending certificates will appear in their review queue.'),
+        ));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not update the Faculty Advisor assignment: $error'),
+        ));
+      }
+    }
   }
 
   Future<void> _importRoster() async {
@@ -386,7 +496,7 @@ class _LiveAdminDataScreenState extends State<LiveAdminDataScreen> {
   Widget _academicCycles(Map<String, dynamic> data) {
     final rows = _rows(data);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const AdminCard(child: Text('Only one academic cycle can be active. Students can submit activities dated inside its start and end dates. Cycle point limits are used by the server.')),
+      const AdminCard(child: Text('Each student cohort can have its own active academic cycle and rule set. Students are matched by batch start and end year; activity dates must also fall inside the cycle dates.')),
       if (widget.user.role.canEdit)
         Align(alignment: Alignment.centerRight, child: Padding(
           padding: const EdgeInsets.only(bottom: 8, top: 8),
@@ -400,7 +510,7 @@ class _LiveAdminDataScreenState extends State<LiveAdminDataScreen> {
       for (final row in rows)
         AdminCard(child: ListTile(
           title: Text(row['name'] as String? ?? 'Academic cycle'),
-          subtitle: Text('${row['starts_on'] ?? ''} to ${row['ends_on'] ?? ''}\nRegular ${row['regular_total_cap']}/${row['regular_group_cap']} · Lateral ${row['lateral_total_cap']}/${row['lateral_group_cap']}'),
+          subtitle: Text('Batch ${row['batch_start_year'] ?? '?'}–${row['batch_end_year'] ?? '?'} · ${row['starts_on'] ?? ''} to ${row['ends_on'] ?? ''}\nRegular ${row['regular_total_cap']}/${row['regular_group_cap']} · Lateral ${row['lateral_total_cap']}/${row['lateral_group_cap']}'),
           isThreeLine: true,
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             StatusPill(row['is_active'] == true ? 'ACTIVE' : 'INACTIVE', color: row['is_active'] == true ? AdminColors.greenDark : AdminColors.slate),
@@ -426,6 +536,8 @@ class _LiveAdminDataScreenState extends State<LiveAdminDataScreen> {
         name: result['name'] as String,
         startsOn: result['starts_on'] as DateTime,
         endsOn: result['ends_on'] as DateTime,
+        batchStartYear: result['batch_start_year'] as int,
+        batchEndYear: result['batch_end_year'] as int,
         active: result['active'] as bool,
         regularTotalCap: result['regular_total_cap'] as int,
         regularGroupCap: result['regular_group_cap'] as int,
@@ -510,6 +622,8 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
   late final TextEditingController _name;
   late final TextEditingController _starts;
   late final TextEditingController _ends;
+  late final TextEditingController _batchStart;
+  late final TextEditingController _batchEnd;
   late final TextEditingController _regularTotal;
   late final TextEditingController _regularGroup;
   late final TextEditingController _lateralTotal;
@@ -524,6 +638,8 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
     _name = TextEditingController(text: cycle['name'] as String? ?? '');
     _starts = TextEditingController(text: cycle['starts_on'] as String? ?? '');
     _ends = TextEditingController(text: cycle['ends_on'] as String? ?? '');
+    _batchStart = TextEditingController(text: '${cycle['batch_start_year'] ?? _yearFrom(cycle['starts_on'] as String?)}');
+    _batchEnd = TextEditingController(text: '${cycle['batch_end_year'] ?? _yearFrom(cycle['ends_on'] as String?)}');
     _regularTotal = TextEditingController(text: '${cycle['regular_total_cap'] ?? 120}');
     _regularGroup = TextEditingController(text: '${cycle['regular_group_cap'] ?? 40}');
     _lateralTotal = TextEditingController(text: '${cycle['lateral_total_cap'] ?? 90}');
@@ -536,6 +652,8 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
     _name.dispose();
     _starts.dispose();
     _ends.dispose();
+    _batchStart.dispose();
+    _batchEnd.dispose();
     _regularTotal.dispose();
     _regularGroup.dispose();
     _lateralTotal.dispose();
@@ -546,13 +664,16 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
   void _save() {
     final start = DateTime.tryParse(_starts.text.trim());
     final end = DateTime.tryParse(_ends.text.trim());
+    final batchStart = int.tryParse(_batchStart.text.trim());
+    final batchEnd = int.tryParse(_batchEnd.text.trim());
     final regularTotal = int.tryParse(_regularTotal.text.trim());
     final regularGroup = int.tryParse(_regularGroup.text.trim());
     final lateralTotal = int.tryParse(_lateralTotal.text.trim());
     final lateralGroup = int.tryParse(_lateralGroup.text.trim());
     if (_name.text.trim().isEmpty || start == null || end == null ||
+        batchStart == null || batchEnd == null || batchEnd < batchStart ||
         regularTotal == null || regularGroup == null || lateralTotal == null || lateralGroup == null) {
-      setState(() => _error = 'Enter a name, valid dates (YYYY-MM-DD), and positive point limits.');
+      setState(() => _error = 'Enter a name, valid dates, a valid cohort year range, and positive point limits.');
       return;
     }
     if (end.isBefore(start) || [regularTotal, regularGroup, lateralTotal, lateralGroup].any((value) => value < 1) ||
@@ -564,6 +685,8 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
       'name': _name.text.trim(),
       'starts_on': start,
       'ends_on': end,
+      'batch_start_year': batchStart,
+      'batch_end_year': batchEnd,
       'active': _active,
       'regular_total_cap': regularTotal,
       'regular_group_cap': regularGroup,
@@ -579,13 +702,18 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
           TextField(controller: _name, decoration: const InputDecoration(labelText: 'Cycle name')),
           TextField(controller: _starts, decoration: const InputDecoration(labelText: 'Starts on (YYYY-MM-DD)')),
           TextField(controller: _ends, decoration: const InputDecoration(labelText: 'Ends on (YYYY-MM-DD)')),
+          Row(children: [
+            Expanded(child: TextField(controller: _batchStart, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Batch start year'))),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(controller: _batchEnd, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Batch end year'))),
+          ]),
           const SizedBox(height: 8),
           const Align(alignment: Alignment.centerLeft, child: Text('Regular student limits')),
           Row(children: [Expanded(child: TextField(controller: _regularTotal, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Total cap'))), const SizedBox(width: 8), Expanded(child: TextField(controller: _regularGroup, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Each group')))]),
           const SizedBox(height: 8),
           const Align(alignment: Alignment.centerLeft, child: Text('Lateral entry limits')),
           Row(children: [Expanded(child: TextField(controller: _lateralTotal, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Total cap'))), const SizedBox(width: 8), Expanded(child: TextField(controller: _lateralGroup, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Each group')))]),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Make this the active cycle'), value: _active, onChanged: (value) => setState(() => _active = value)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Activate for this cohort'), value: _active, onChanged: (value) => setState(() => _active = value)),
           if (_error != null) Align(alignment: Alignment.centerLeft, child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         ])),
         actions: [
@@ -593,6 +721,8 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
           FilledButton(onPressed: _save, child: const Text('Save cycle')),
         ],
       );
+
+  int _yearFrom(String? value) => DateTime.tryParse(value ?? '')?.year ?? DateTime.now().year;
 }
 
 class _RuleEditorDialog extends StatefulWidget {
