@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
 
-import '../../data/mock_data.dart';
 import '../../models/certificate.dart';
+import '../../models/student.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/info_row.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
+import '../student/upload_screen.dart';
 
 class CertificateDetailScreen extends StatelessWidget {
   final Certificate certificate;
+  final Student student;
 
-  const CertificateDetailScreen({super.key, required this.certificate});
+  const CertificateDetailScreen({super.key, required this.certificate, required this.student});
 
   @override
   Widget build(BuildContext context) {
     final fields = certificate.extractedFields;
     final isRejected = certificate.status == CertificateStatus.rejected;
     final isFlagged = certificate.status == CertificateStatus.flagged;
-    final reuploadAttempts = kMockCertificates
-        .firstWhere((item) => item.id == certificate.id, orElse: () => certificate)
-        .reuploadAttempts;
+    final reuploadAttempts = certificate.reuploadAttempts;
     final actionLabel = isFlagged
         ? 'Fix Activity Details'
         : isRejected
@@ -115,30 +115,28 @@ class CertificateDetailScreen extends StatelessWidget {
           SizedBox(
             height: 48,
             child: FilledButton(
-              onPressed: canReupload
-                  ? () {
+              onPressed: !canReupload
+                  ? null
+                  : () async {
                       if (isFlagged) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Update the activity details before resubmitting.')),
                         );
-                      } else if (isRejected) {
-                        final index = kMockCertificates.indexWhere(
-                          (item) => item.id == certificate.id,
-                        );
-                        if (index >= 0) {
-                          kMockCertificates[index] = certificate.copyWith(
-                            reuploadAttempts: kMockCertificates[index].reuploadAttempts + 1,
-                          );
-                        }
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Certificate re-uploaded for review.')),
-                        );
-                        Navigator.of(context).maybePop();
-                      } else {
-                        Navigator.of(context).maybePop();
+                        return;
                       }
-                    }
-                  : null,
+                      if (isRejected) {
+                        final submitted = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => UploadScreen(student: student),
+                          ),
+                        );
+                        if (submitted == true && context.mounted) {
+                          Navigator.of(context).pop(true);
+                        }
+                        return;
+                      }
+                      Navigator.of(context).maybePop();
+                    },
               child: Text(actionLabel),
             ),
           ),

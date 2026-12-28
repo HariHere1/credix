@@ -20,7 +20,7 @@ class SupabaseStartup extends StatefulWidget {
 }
 
 class _SupabaseStartupState extends State<SupabaseStartup>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
   late final AnimationController _exitController;
   bool _ready = false;

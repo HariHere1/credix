@@ -174,13 +174,12 @@ class _StudentsTabState extends State<StudentsTab> {
                 final points = (row['points'] as num?)?.toInt() ?? 0;
                 final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
                 return switch (_filter) {
-                  'Not started' => points == 0,
                   'Eligible' => cap > 0 && points >= cap,
                   'In progress' => points > 0 && points < cap,
                   _ => true,
                 };
               }).toList();
-              final filters = ['All', 'In progress', 'Eligible', 'Not started'];
+              final filters = ['All', 'In progress', 'Eligible'];
               final eligible = all.where((row) {
                 final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
                 return cap > 0 && ((row['points'] as num?)?.toInt() ?? 0) >= cap;
@@ -221,13 +220,12 @@ class _StudentsTabState extends State<StudentsTab> {
                             final points = (row['points'] as num?)?.toInt() ?? 0;
                             final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
                             return switch (filter) {
-                              'Not started' => points == 0,
                               'Eligible' => cap > 0 && points >= cap,
                               'In progress' => points > 0 && points < cap,
                               _ => true,
                             };
                           }).length),
-                        if (filter != 'Not started') const SizedBox(width: AppSpacing.sm),
+                        if (filter != 'Eligible') const SizedBox(width: AppSpacing.sm),
                       ],
                     ])),
                     const SizedBox(height: AppSpacing.sm),
@@ -247,7 +245,6 @@ class _StudentsTabState extends State<StudentsTab> {
     final cap = (row['total_cap'] as num?)?.toInt() ?? 0;
     final name = row['display_name'] as String? ?? 'Student';
     final eligible = cap > 0 && points >= cap;
-    final progress = cap <= 0 ? 0.0 : (points / cap).clamp(0.0, 1.0);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Card(
@@ -263,20 +260,24 @@ class _StudentsTabState extends State<StudentsTab> {
                 CircleAvatar(radius: 20, backgroundColor: AppColors.accentSoft, child: Text(name.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).take(2).map((part) => part[0]).join().toUpperCase(), style: TextStyle(color: AppColors.accentDark, fontSize: 12, fontWeight: FontWeight.w700))),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
                   Text('${row['roll_number'] ?? ''} · ${row['department'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 ])),
                 const SizedBox(width: AppSpacing.xs),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text('$points / $cap pts', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
-                  Text(cap <= 0 ? 'Cycle unavailable' : eligible ? 'Requirement met' : points == 0 ? 'Not started' : '${(cap - points).clamp(0, cap)} remaining', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w600)),
+                  Text(cap <= 0 ? 'Cycle unavailable' : eligible ? 'Requirement met' : '${(cap - points).clamp(0, cap)} remaining', style: TextStyle(color: eligible ? AppColors.autoApprovedFg : AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w600)),
                 ]),
-                Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textSecondary),
               ]),
               const SizedBox(height: AppSpacing.md),
-              ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: progress, minHeight: 6, backgroundColor: AppColors.surfaceVariant, color: AppColors.accent)),
+              ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: cap <= 0 ? 0 : (points / cap).clamp(0.0, 1.0), minHeight: 5, backgroundColor: AppColors.surfaceVariant, color: eligible ? AppColors.autoApprovedFg : AppColors.accent)),
               const SizedBox(height: AppSpacing.sm),
-              Text('${row['entry_type'] ?? ''} · ${row['batch_start_year'] ?? ''}-${row['batch_end_year'] ?? ''}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+              Row(children: [
+                Icon(Icons.history_rounded, size: 14, color: AppColors.accentDark),
+                const SizedBox(width: 5),
+                Expanded(child: Text('View points and submissions', style: TextStyle(color: AppColors.accentDark, fontSize: 11, fontWeight: FontWeight.w600))),
+                Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textSecondary),
+              ]),
             ]),
           ),
         ),

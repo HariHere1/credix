@@ -6,6 +6,7 @@ import '../../models/certificate.dart';
 import '../../modules/claims/supabase_credix_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/slide_confirm_button.dart';
 
 class LiveReviewScreen extends StatefulWidget {
   const LiveReviewScreen({
@@ -90,18 +91,18 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
     if (!widget.canDecide) return;
     if (_reasonController.text.trim().isEmpty) {
       _message('Add a short reason before saving the review.');
-      return;
+      throw StateError('Review reason is required.');
     }
     if (action != 'rejected' && rule == null) {
       _message('Choose an active activity rule first.');
-      return;
+      throw StateError('An active activity rule is required.');
     }
     final points = action == 'rejected'
         ? null
         : (int.tryParse(_pointsController.text.trim()) ?? rule!.points);
     if (points != null && rule != null && (points < 1 || points > rule.points)) {
       _message('Points must be from 1 to ${rule.points}.');
-      return;
+      throw StateError('Points are outside the allowed range.');
     }
 
     setState(() => _working = true);
@@ -121,7 +122,10 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
-      if (mounted) _message('Review could not be saved: $error');
+      if (mounted && error is! StateError) {
+        _message('Review could not be saved: $error');
+      }
+      rethrow;
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -290,16 +294,27 @@ class _LiveReviewScreenState extends State<LiveReviewScreen> {
                 const SizedBox(height: 20),
                 if (_working) const Center(child: CircularProgressIndicator()) else ...[
                   if (_certificate.status == CertificateStatus.pending || _certificate.status == CertificateStatus.flagged) ...[
-                  FilledButton.icon(
-                    onPressed: selected == null ? null : () => _decide('approved', rule: selected),
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: Text(selected?.group == _certificate.group ? 'Approve' : 'Correct and approve'),
+                  SlideConfirmButton(
+                    label: selected == null
+                        ? 'Choose a rule to approve'
+                        : selected.group == _certificate.group &&
+                                (int.tryParse(_pointsController.text) ?? selected.points) == selected.points
+                            ? 'Slide to approve +${selected.points} pts'
+                            : 'Slide to correct & approve',
+                    loadingLabel: 'Saving approval...',
+                    confirmedLabel: 'Approved',
+                    errorLabel: 'Could not save approval',
+                    onConfirm: () => _decide('approved', rule: selected),
                   ),
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () => _decide('rejected'),
-                    icon: const Icon(Icons.cancel_outlined),
-                    label: const Text('Reject'),
+                  SlideConfirmButton(
+                    label: 'Slide to reject',
+                    loadingLabel: 'Saving rejection...',
+                    confirmedLabel: 'Rejected',
+                    errorLabel: 'Could not save rejection',
+                    fillColor: AppColors.error,
+                    thumbColor: AppColors.error,
+                    onConfirm: () => _decide('rejected'),
                   ),
                   ] else
                     const Text('This certificate has already been reviewed.'),

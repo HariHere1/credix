@@ -29,6 +29,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - Rules set.pdf
     - assets/brand/credix_logo.png
     - assets/brand/logo_c.png
     - assets/brand/logo_ribbons.png

@@ -4,6 +4,7 @@ import '../../modules/identity/identity_account.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import 'register_screen.dart';
+import 'forgot_password_screen.dart';
 import '../../widgets/brand_mark.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -127,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text('Password', style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
-                          TextButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Password recovery is not connected in this prototype.'))), child: Text('Forgot password?')),
+                          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ForgotPasswordScreen(repository: widget.repository, initialEmail: _identifierCtrl.text.trim()))), child: Text('Forgot password?')),
                         ],
                       ),
                       TextFormField(

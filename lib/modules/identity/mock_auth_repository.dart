@@ -69,6 +69,22 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> sendPasswordResetCode(String email) async => _noRecovery();
+
+  @override
+  Future<void> verifyPasswordResetCode({
+    required String email,
+    required String code,
+  }) async => _noRecovery();
+
+  @override
+  Future<void> updatePassword(String newPassword) async => _noRecovery();
+
+  Never _noRecovery() => throw const IdentityAuthException(
+        'Password reset needs a connected Supabase project.',
+      );
+
+  @override
   Future<void> signOut() async {
     _current = null;
     _changes.add(null);

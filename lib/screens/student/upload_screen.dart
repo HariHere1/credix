@@ -147,7 +147,7 @@ class _UploadScreenState extends State<UploadScreen> {
 
     // Let the confirmed state land briefly before leaving.
     await Future.delayed(Duration(milliseconds: 700));
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   @override

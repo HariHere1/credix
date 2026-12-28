@@ -78,6 +78,41 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> sendPasswordResetCode(String email) async {
+    try {
+      await _client.auth.resetPasswordForEmail(email.trim());
+    } on AuthException catch (error) {
+      throw IdentityAuthException(_friendlyAuthMessage(error));
+    }
+  }
+
+  @override
+  Future<void> verifyPasswordResetCode({
+    required String email,
+    required String code,
+  }) async {
+    try {
+      await _client.auth.verifyOTP(
+        email: email.trim(),
+        token: code.trim(),
+        type: OtpType.recovery,
+      );
+    } on AuthException catch (error) {
+      throw IdentityAuthException(_friendlyAuthMessage(error));
+    }
+  }
+
+  @override
+  Future<void> updatePassword(String newPassword) async {
+    try {
+      await _client.auth.updateUser(UserAttributes(password: newPassword));
+      await _client.auth.signOut(scope: SignOutScope.global);
+    } on AuthException catch (error) {
+      throw IdentityAuthException(_friendlyAuthMessage(error));
+    }
+  }
+
+  @override
   Future<void> signOut() => _client.auth.signOut();
 
   Future<IdentityAccount> _loadAccount(User user) async {

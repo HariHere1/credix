@@ -17,6 +17,17 @@ abstract interface class AuthRepository {
     required String fullName,
   });
 
+  Future<void> sendPasswordResetCode(String email);
+
+  /// Signs the user in with a recovery session if the code is valid.
+  Future<void> verifyPasswordResetCode({
+    required String email,
+    required String code,
+  });
+
+  /// Saves the new password, then signs out of every session.
+  Future<void> updatePassword(String newPassword);
+
   Future<void> signOut();
 }
 

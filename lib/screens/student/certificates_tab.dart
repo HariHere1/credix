@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../../data/mock_data.dart';
 import '../../backend/supabase_config.dart';
@@ -538,41 +540,26 @@ class _CertificatesTabState extends State<CertificatesTab> {
                 color: AppColors.groupII.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                Icons.menu_book_rounded,
-                color: AppColors.groupII,
-              ),
+              child: Icon(Icons.menu_book_rounded, color: AppColors.groupII),
             ),
             SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Activity guidelines',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  Text('Rules Set', style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  )),
                   SizedBox(height: 2),
-                  Text(
-                    'Point rules and requirements',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
+                  Text('Official activity rules and requirements',
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 ],
               ),
             ),
             OutlinedButton.icon(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Guidelines PDF is not connected in this prototype.'),
-                ),
-              ),
+              onPressed: _downloadRulesSet,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.accentDark,
                 side: BorderSide(color: AppColors.border),
@@ -584,6 +571,32 @@ class _CertificatesTabState extends State<CertificatesTab> {
           ],
         ),
       );
+
+  Future<void> _downloadRulesSet() async {
+    try {
+      final data = await rootBundle.load('Rules set.pdf');
+      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final uri = await FilePicker.saveFile(
+        fileName: 'Rules set.pdf',
+        bytes: bytes,
+        mimeType: 'application/pdf',
+        dialogTitle: 'Save Rules Set PDF',
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+      );
+      if (uri == null || !mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Rules set.pdf was saved.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save Rules set.pdf.')),
+      );
+    }
+  }
+
   String _formatDate(String date) {
     final parts = date.split('-');
     if (parts.length != 3) return date;
@@ -607,9 +620,17 @@ class _CertificatesTabState extends State<CertificatesTab> {
   }
 
   Future<void> _openDetail(Certificate certificate) async {
-    await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => CertificateDetailScreen(certificate: certificate)));
-    if (mounted) setState(() {});
+    final submitted = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => CertificateDetailScreen(
+              certificate: certificate,
+              student: widget.student,
+            )));
+    if (!mounted) return;
+    if (submitted == true && _repository != null) {
+      await _reload();
+    } else {
+      setState(() {});
+    }
   }
 
   Future<void> _openUpload() async {
