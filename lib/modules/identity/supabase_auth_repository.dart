@@ -40,16 +40,16 @@ class SupabaseAuthRepository implements AuthRepository {
         throw const IdentityAuthException('Sign-in did not return an account.');
       }
       final account = await _loadAccount(user);
-      if (account.isActive && account.role != expectedRole) {
-        await _client.auth.signOut();
-        throw const IdentityAuthException(
-          'This account has a different role. Choose the role assigned to your account.',
-        );
-      }
       if (account.role == IdentityRole.admin) {
         await _client.auth.signOut();
         throw const IdentityAuthException(
           'Admin accounts must use the admin workspace.',
+        );
+      }
+      if (account.isActive && account.role != expectedRole) {
+        await _client.auth.signOut();
+        throw const IdentityAuthException(
+          'This account has a different role. Choose the role assigned to your account.',
         );
       }
       return account;
